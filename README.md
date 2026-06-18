@@ -58,17 +58,36 @@ npm run lint
 
 ## Deployment — Firebase Hosting
 
+Configured for Firebase project **arivoli-academy**, hosting site **sri-raja-super-mart**.
+
+| Item | Value |
+|------|--------|
+| Firebase project | `arivoli-academy` |
+| Hosting site | `sri-raja-super-mart` |
+| Default URL | https://sri-raja-super-mart.web.app |
+| Custom domain | https://srirajasupermart.com |
+
 1. Install Firebase CLI: `npm install -g firebase-tools`
 2. Login: `firebase login`
-3. Initialize (first time): `firebase init hosting` — use `dist` as public directory, configure as SPA
-4. Build and deploy:
+3. Build and deploy:
 
 ```bash
 npm run build
-firebase deploy
+firebase deploy --only hosting:sri-raja-super-mart
 ```
 
-`firebase.json` includes SPA rewrite rules so all routes serve `index.html`.
+`firebase.json` and `.firebaserc` are already set up — no `firebase init` needed unless you change project or site.
+
+### Custom domain (srirajasupermart.com)
+
+Connect the domain in [Firebase Hosting — sri-raja-super-mart](https://console.firebase.google.com/project/arivoli-academy/hosting/sites/sri-raja-super-mart):
+
+1. Click **Add custom domain** and enter `srirajasupermart.com` (and `www.srirajasupermart.com` if needed).
+2. Add the **TXT** verification record at your DNS provider.
+3. Add the **A** records Firebase provides for the apex domain.
+4. Wait for SSL provisioning (can take up to 24 hours).
+
+After DNS propagates, https://srirajasupermart.com will serve this site.
 
 ## Project structure
 
