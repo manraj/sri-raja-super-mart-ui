@@ -1,8 +1,39 @@
 export const PAGE_SEO = {
   home: {
-    title: 'Sri Raja Super Mart — Coming Soon',
-    description: 'Sri Raja Super Mart — fresh products and great value. Our website is under construction.',
-    keywords: 'Sri Raja Super Mart, supermarket, grocery, offers, retail',
+    title: 'Sri Raja Super Mart — Fresh Groceries Online',
+    description:
+      'Shop fresh vegetables, fruits, grocery, snacks, and dairy at Sri Raja Super Mart.',
+    keywords: 'Sri Raja Super Mart, supermarket, grocery, online shopping, retail',
+  },
+  about: {
+    title: 'About Us — Sri Raja Super Mart',
+    description: 'Learn about Sri Raja Super Mart — your trusted local supermarket.',
+    keywords: 'Sri Raja Super Mart, about, supermarket, grocery',
+  },
+  login: {
+    title: 'Login — Sri Raja Super Mart',
+    description: 'Create an account or log in to Sri Raja Super Mart.',
+    keywords: 'Sri Raja Super Mart, login, register, account',
+  },
+  products: {
+    title: 'Products — Sri Raja Super Mart',
+    description: 'Browse vegetables, fruits, grocery, snacks, and dairy products.',
+    keywords: 'Sri Raja Super Mart, products, vegetables, fruits, grocery',
+  },
+  cart: {
+    title: 'Cart — Sri Raja Super Mart',
+    description: 'Review items in your shopping cart.',
+    keywords: 'Sri Raja Super Mart, cart, shopping',
+  },
+  payment: {
+    title: 'Payment — Sri Raja Super Mart',
+    description: 'Select your payment mode — COD, GPay, PhonePe, or Paytm.',
+    keywords: 'Sri Raja Super Mart, payment, checkout',
+  },
+  shipping: {
+    title: 'Shipping — Sri Raja Super Mart',
+    description: 'Track your order delivery progress.',
+    keywords: 'Sri Raja Super Mart, shipping, delivery, tracking',
   },
   notFound: {
     title: 'Page Not Found',

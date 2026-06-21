@@ -9,7 +9,7 @@ export function Footer() {
       <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <Logo />
         <p className="mt-4 max-w-xl text-sm leading-relaxed text-text-secondary">
-          Fresh products, great value — coming soon.
+          Fresh products, great value — shop online with Sri Raja Super Mart.
         </p>
       </div>
       <div className="border-t border-slate-200/80 bg-background">

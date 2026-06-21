@@ -1,13 +1,7 @@
 export const siteContent = {
-  tagline: 'Fresh products, great value — coming soon.',
-  intro: 'Sri Raja Super Mart is preparing an online presence for our store. Soon you will find product highlights, weekly offers, store details, and more.',
-  note: 'Visit us in store today — our full website is on the way.',
-  plannedFeatures: [
-    "Product categories and highlights",
-    "Weekly offers and promotions",
-    "Store location and opening hours",
-    "Online shopping (coming later)"
-  ],
+  tagline: 'Fresh products, great value — shop online today.',
+  about:
+    'Welcome to Sri Raja Super Mart, your trusted destination for fresh groceries, fruits, vegetables, and daily essentials. We bring quality products at fair prices, with convenient online ordering and reliable delivery. Whether you need pantry staples, seasonal produce, or quick snacks, we are here to make your shopping simple and enjoyable.',
   contact: {
     email: 'info@srirajasupermart.com',
     phone: '+91 XXXXX XXXXX',

@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Welcome to Daily Market</title>
+  <style>
+  
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to right, #76c7c0, rgb(255, 253, 253));
+      background-size: cover;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background-color: #28a745;
+      padding: 15px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: white;
+    }
+
+    header h2 {
+      margin: 0;
+    }
+
+    nav a {
+      color: white;
+      margin: 0 15px;
+      text-decoration: none;
+      font-weight: bold;
+      transition: color 0.3s;
+      cursor: pointer;
+    }
+
+    nav a:hover {
+      color: #d4ffd2;
+    }
+
+    .welcome-box, .about-box, .login-box, .payment-box, .products-section, .tracking-box, .cart-box {
+      display: none;
+      background-color: #ffffffec;
+      padding: 50px;
+      margin: 60px auto;
+      border-radius: 15px;
+      max-width: 1000px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+      animation: fadeIn 1s ease-in;
+    }
+
+    .welcome-box h1, .about-box h1, .login-box h2, .payment-box h1, .products-section h1, .tracking-box h1, .cart-box h1 {
+      color: #28a745;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .welcome-box p, .about-box p {
+      font-size: 1.2rem;
+      color: #555;
+      text-align: center;
+    }
+
+    .welcome-box a.button {
+      display: block;
+      margin: 0 auto;
+      padding: 12px 25px;
+      background-color: #28a745;
+      color: white;
+      text-decoration: none;
+      font-size: 1rem;
+      border-radius: 5px;
+      transition: background 0.3s;
+      text-align: center;
+    }
+
+    .welcome-box a.button:hover {
+      background-color: #218838;
+    }
+
+    .about-box p {
+      font-size: 1.1rem;
+      line-height: 1.8;
+      color: #333;
+      text-align: justify;
+    }
+
+    .login-box input {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 15px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+
+    .login-box button {
+      width: 100%;
+      padding: 12px;
+      background-color: #28a745;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    .login-box button:hover {
+      background-color: #218838;
+    }
+
+    .success {
+      text-align: center;
+      color: green;
+      margin-top: 10px;
+    }
+
+    .error {
+      text-align: center;
+      color: red;
+      margin-top: 10px;
+    }
+
+    .payment-box form label {
+      display: block;
+      margin-bottom: 10px;
+      font-size: 1.1rem;
+    }
+
+    .payment-box button {
+      margin-top: 20px;
+      padding: 12px;
+      width: 100%;
+      background-color: #28a745;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .payment-box button:hover {
+      background-color: #218838;
+    }
+
+    .products-section {
+      padding: 40px;
+      max-width: 1200px;
+      margin: auto;
+    }
+
+    .search-bar {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .search-bar input {
+      padding: 10px;
+      width: 60%;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+    }
+
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 20px;
+      margin-top: 10px;
+    }
+
+    .product-card {
+      background-color: white;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      padding: 15px;
+      transition: transform 0.3s;
+    }
+
+    .product-card:hover {
+      transform: translateY(-5px);
+    }
+
+    .product-card img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 10px;
+    }
+
+    .product-card h3 {
+      margin: 10px 0 5px;
+      color: #28a745;
+    }
+
+    .product-card button {
+      background-color: #28a745;
+      color: white;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      margin-top: 10px;
+    }
+
+    .product-card button:hover {
+      background-color: #218838;
+    }
+
+    .tracking-box input {
+      width: 100%;
+      padding: 10px;
+      margin-top: 15px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    .track-btn {
+      margin-top: 15px;
+      width: 100%;
+      padding: 12px;
+      background-color: #28a745;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    .cart-container {
+      max-width: 900px;
+      margin: 40px auto;
+      background-color: #fff;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    }
+
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #ccc;
+      padding: 15px 0;
+    }
+
+    .cart-item img {
+      width: 80px;
+      height: 80px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+
+    .cart-info {
+      flex-grow: 1;
+      margin-left: 20px;
+    }
+
+    .remove-btn {
+      background-color: #dc3545;
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .checkout-btn {
+      display: block;
+      margin: 30px auto 0;
+      padding: 12px 25px;
+      background-color: #28a745;
+      color: white;
+      text-decoration: none;
+      font-size: 1rem;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .checkout-btn:hover {
+      background-color: #218838;
+    }
+
+    .total-section {
+      text-align: right;
+      margin-top: 20px;
+      font-size: 1.2rem;
+      color: #333;
+    }
+
+   
+
+.progress-container {
+  position: relative;
+  width: 100%;
+  padding: 50px 0 30px;
+  box-sizing: border-box;
+}
+
+
+.progress-line {
+  position: absolute;
+  top: 25px;
+  left: 8%;
+  width: 84%;
+  height: 6px;
+  background: #ccc;
+  border-radius: 4px;
+  z-index: 1;
+}
+
+
+.progress-fill {
+  position: absolute;
+  top: 25px;
+  left: 8%;
+  height: 6px;
+  background: green;
+  border-radius: 4px;
+  z-index: 2;
+  transition: width 1s ease;
+}
+
+
+.progress-steps {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 8%;
+  position: relative;
+  z-index: 3;
+}
+
+.progress-step {
+  text-align: center;
+  color: gray;
+  font-weight: bold;
+  width: 20%; /* 5 steps = 100% / 5 = 20% */
+  position: relative;
+}
+
+
+.progress-step::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+  background: gray;
+  border: 3px solid white;
+  z-index: 4;
+}
+
+
+.progress-step.active::before {
+  background: green;
+}
+
+
+.progress-step.active {
+  color: green;
+}
+
+ @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+     </style>
+</head>
+<body>
+  <header>
+    <h2>Daily Market</h2>
+    <nav>
+      <a onclick="showSection('welcome')">Home</a>
+      <a onclick="showSection('about')">About Us</a>
+      <a onclick="showSection('login')">Login</a>
+      <a onclick="showSection('products')">Products</a>
+      <a onclick="showSection('cart')">Cart</a>
+      <a onclick="showSection('payment')">Payment Mode</a>
+      <a onclick="showSection('shipping')">Shipping</a>
+    </nav>
+  </header>
+
+  <!-- Sections -->
+  <div id="welcome" class="welcome-box" style="display: block;">
+    <h1>Welcome to Daily Market</h1>
+    <p>Fresh finds and great deals — that’s what a supermarket adventure feels like!</p>
+    <a href="#" onclick="showSection('products')" class="button">Shop Now</a>
+  </div>
+
+  <div id="about" class="about-box">
+    <h1>About Us</h1>
+    <p>Welcome to <strong>Daily Market</strong>, your trusted destination for fresh groceries, fruits, vegetables, and daily essentials...</p>
+  </div>
+
+  <div id="login" class="login-box">
+  <h2 id="login-title">Create Account</h2>
+
+  <div id="register-form">
+    <label for="register-name">Username</label>
+    <input type="text" id="register-name" required />
+
+    <label for="register-password">Password</label>
+    <input type="password" id="register-password" required />
+
+    <label for="confirm-password">Confirm Password</label>
+    <input type="password" id="confirm-password" required />
+
+    <button onclick="register()">Create Account</button>
+  </div>
+
+  <div id="login-form" style="display: none;">
+    <label for="login-username">Username</label>
+    <input type="text" id="login-username" required />
+
+    <label for="login-password">Password</label>
+    <input type="password" id="login-password" required />
+
+    <button onclick="login()">Login</button>
+  </div>
+
+  <div id="login-message"></div>
+</div>
+
+
+  <div id="payment" class="payment-box">
+    <h1>Select Payment Mode</h1>
+    <form style="max-width: 400px; margin: auto;">
+      <label><input type="radio" name="payment" value="cod" checked> Cash on Delivery</label>
+      <label><input type="radio" name="payment" value="gpay"> Google Pay (GPay)</label>
+      <label><input type="radio" name="payment" value="phonepe"> PhonePe</label>
+      <label><input type="radio" name="payment" value="paytm"> Paytm</label>
+      <button type="button" onclick="submitPayment()">Confirm Payment</button>
+    </form>
+    <div id="payment-message" class="success"></div>
+  </div>
+
+<!-- PRODUCTS SECTION -->
+<div id="products" class="products-section">
+  <h1>Our Products</h1>
+  <div class="search-bar">
+    <input type="text" id="searchInput" onkeyup="filterProducts()" placeholder="Search for products...">
+  </div>
+  <div style="display: flex; flex-wrap: wrap; gap: 20px;">
+    <div style="flex: 1; min-width: 300px;">
+      <h3 style="text-align:center;">Vegetables</h3>
+      <div id="vegetablesGrid" class="product-grid"></div>
+    </div>
+    <div style="flex: 1; min-width: 300px;">
+      <h3 style="text-align:center;">Fruits</h3>
+      <div id="fruitsGrid" class="product-grid"></div>
+    </div>
+    <div style="flex: 1; min-width: 300px;">
+      <h3 style="text-align:center;">Grocery</h3>
+      <div id="groceryGrid" class="product-grid"></div>
+    </div>
+    <div style="flex: 1; min-width: 300px;">
+      <h3 style="text-align:center;">Snacks</h3>
+      <div id="snacksGrid" class="product-grid"></div>
+    </div>
+    <div style="flex: 1; min-width: 300px;">
+      <h3 style="text-align:center;">Dairy</h3>
+      <div id="dairyGrid" class="product-grid"></div>
+    </div>
+  </div>
+</div> 
+
+
+<div id="cart" class="cart-box">
+  <h1>Cart</h1>
+  <div id="cartContainer"></div>
+  <div id="cartTotal" class="total-section"></div>
+  <button class="checkout-btn" onclick="checkout()">Checkout</button>
+</div>
+
+
+<div id="shipping" class="tracking-box">
+  <h1>Shipping Progress</h1>
+  <div id="shippingProgress" class="progress-tracker"></div>
+  <div id="shippingMessage" style="text-align:center; margin-top:30px;"></div>
+</div>
+
+ <script>
+    let generatedOTP;
+    let cartItems = JSON.parse(localStorage.getItem("cart")) || [];
+   
+    const productList = [
+      // Vegetables
+      {
+        name: "Tomato",
+        category: "vegetables",
+        image: "https://i.postimg.cc/L5fycKGL/tomato.webp",
+        price: "₹30"
+      },
+      {
+        name: "Onion",
+        category: "vegetables",
+        image: "https://i.postimg.cc/TwgBnDQr/onion.webp",
+        price: "₹25"
+      },
+      {
+        name: "Carrot",
+        category: "vegetables",
+        image: "https://i.postimg.cc/sg0NGcPB/carrot.webp",
+        price: "₹40"
+      },
+      {
+        name: "Ladies Finger",
+        category: "vegetables",
+        image: "https://i.postimg.cc/9Q8Q4vNG/ladiesfinger.webp",
+        price: "₹45"
+      },
+      {
+        name: "Potato",
+        category: "vegetables",
+        image: "https://i.postimg.cc/1tY2h1M3/potato.webp",
+        price: "₹35"
+      },
+
+      // Fruits
+      {
+        name: "Jamun",
+        category: "fruits",
+        image: "https://i.postimg.cc/vBpVptqk/jamun.webp",
+        price: "₹70"
+      },
+      {
+        name: "Kiwi",
+        category: "fruits",
+        image: "https://i.postimg.cc/y6mx1Kkk/kiwi.webp",
+        price: "₹60"
+      },
+
+      // Grocery
+      {
+        name: "Wheat Flour",
+        category: "grocery",
+        image: "https://i.postimg.cc/BnC8Q0bq/wheat.webp",
+        price: "₹50"
+      },
+      {
+        name: "Sugar",
+        category: "grocery",
+        image: "https://i.postimg.cc/9f0q8QtD/sugar.webp",
+        price: "₹38"
+      },
+      {
+        name: "Salt",
+        category: "grocery",
+        image: "https://i.postimg.cc/fR2V9hnD/salt.webp",
+        price: "₹20"
+      },
+      {
+        name: "Rice",
+        category: "grocery",
+        image: "https://i.postimg.cc/y6LhT2zp/rice.webp",
+        price: "₹60"
+      },
+      {
+        name: "Ghee",
+        category: "grocery",
+        image: "https://i.postimg.cc/WbHgcjdx/ghee.webp",
+        price: "₹120"
+      },
+
+      // Snacks
+      {
+        name: "Lay's Chips",
+        category: "snacks",
+        image: "https://i.postimg.cc/kGZ4zJTc/lays.webp",
+        price: "₹20"
+      },
+      {
+        name: "Chocolate",
+        category: "snacks",
+        image: "https://i.postimg.cc/vTc0vh1K/chocolate.webp",
+        price: "₹40"
+      },
+      {
+        name: "Biscuit",
+        category: "snacks",
+        image: "https://i.postimg.cc/vTdpDWg6/biscut.webp",
+        price: "₹10"
+      },
+      {
+        name: "Maggi",
+        category: "snacks",
+        image: "https://i.postimg.cc/G2r903vP/maggi.webp",
+        price: "₹20"
+      },
+
+      // Dairy
+      {
+        name: "Milk",
+        category: "dairy",
+        image: "https://i.postimg.cc/nrXJgNSY/milk.webp",
+        price: "₹55"
+      },
+      {
+        name: "Butter",
+        category: "dairy",
+        image: "https://i.postimg.cc/y8Jv4DWq/butter.webp",
+        price: "₹45"
+      },
+      {
+        name: "Curd",
+        category: "dairy",
+        image: "https://i.postimg.cc/T1LpYvbP/curd.webp",
+        price: "₹50"
+      }
+    ];
+
+function showSection(sectionId) {
+  const sectionIds = ["welcome", "about", "login", "products", "payment", "shipping", "cart"];
+  sectionIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.style.display = id === sectionId ? "block" : "none";
+    }
+  });
+
+  const checkoutBtn = document.querySelector(".checkout-btn");
+  if (checkoutBtn) {
+    checkoutBtn.style.display = sectionId === "cart" ? "block" : "none";
+  }
+
+  if (sectionId === "cart") {
+    renderCart();
+  }
+
+  if (sectionId === "shipping") {
+    startShippingProgress();  // Start shipping progress animation only when this section is shown
+  } else {
+    document.getElementById("shippingProgress").innerHTML = "";
+    document.getElementById("shippingMessage").innerHTML = "";
+  }
+}
+
+ function renderProducts(products) {
+    const fruitsGrid = document.getElementById("fruitsGrid");
+    const vegetablesGrid = document.getElementById("vegetablesGrid");
+    const groceryGrid = document.getElementById("groceryGrid");
+    const snacksGrid = document.getElementById("snacksGrid");
+    const dairyGrid = document.getElementById("dairyGrid");
+
+    fruitsGrid.innerHTML = "";
+    vegetablesGrid.innerHTML = "";
+    groceryGrid.innerHTML = "";
+    snacksGrid.innerHTML = "";
+    dairyGrid.innerHTML = "";
+
+    products.forEach(p => {
+      const card = document.createElement("div");
+      card.className = "product-card";
+      card.innerHTML = `
+        <img src="${p.image}" alt="${p.name}">
+        <h3>${p.name}</h3>
+        <p><strong>${p.price}</strong></p>
+        <button onclick="addToCart('${p.name}')">Add to Cart</button>
+      `;
+      if (p.category === "fruits") fruitsGrid.appendChild(card);
+      else if (p.category === "vegetables") vegetablesGrid.appendChild(card);
+      else if (p.category === "grocery") groceryGrid.appendChild(card);
+      else if (p.category === "snacks") snacksGrid.appendChild(card);
+      else if (p.category === "dairy") dairyGrid.appendChild(card);
+    });
+  }
+
+  function addToCart(productName) {
+    const product = productList.find(p => p.name === productName);
+    const existing = cartItems.find(item => item.name === productName);
+    if (existing) {
+      existing.quantity += 1;
+    } else {
+      cartItems.push({ ...product, quantity: 1 });
+    }
+    localStorage.setItem("cart", JSON.stringify(cartItems));
+    renderCart();
+  }
+
+  function renderCart() {
+    const container = document.getElementById("cartContainer");
+    const totalContainer = document.getElementById("cartTotal");
+    const checkoutBtn = document.querySelector(".checkout-btn");
+
+    if (!container) return;
+
+    container.innerHTML = "";
+    if (cartItems.length === 0) {
+      totalContainer.innerText = "";
+      checkoutBtn.style.display = "none";
+      return;
+    }
+
+    let total = 0;
+    cartItems.forEach((item, index) => {
+      const price = parseFloat(item.price.replace(/[^\d.]/g, "")) || 0;
+      const subtotal = price * item.quantity;
+      total += subtotal;
+      const div = document.createElement("div");
+      div.className = "cart-item";
+      div.innerHTML = `
+        <img src="${item.image}" alt="${item.name}">
+        <div class="cart-info">
+          <h3>${item.name}</h3>
+          <p>Price: ${item.price}</p>
+          <p>Qty: 
+            <button onclick="updateQuantity(${index}, -1)">-</button>
+            ${item.quantity}
+            <button onclick="updateQuantity(${index}, 1)">+</button>
+          </p>
+          <p>Subtotal: ₹${subtotal.toFixed(2)}</p>
+        </div>
+        <button class="remove-btn" onclick="removeItem(${index})">Remove</button>
+      `;
+      container.appendChild(div);
+    });
+
+    totalContainer.innerHTML = `Total: ₹${total.toFixed(2)}`;
+    checkoutBtn.style.display = "block";
+  }
+
+  function updateQuantity(index, change) {
+    cartItems[index].quantity += change;
+    if (cartItems[index].quantity <= 0) {
+      cartItems.splice(index, 1);
+    }
+    localStorage.setItem("cart", JSON.stringify(cartItems));
+    renderCart();
+  }
+
+  function removeItem(index) {
+    cartItems.splice(index, 1);
+    localStorage.setItem("cart", JSON.stringify(cartItems));
+    renderCart();
+  }
+
+  function checkout() {
+    alert("✅ Thank you for shopping with Daily Market!");
+    cartItems.length = 0;
+    localStorage.removeItem("cart");
+    renderCart();
+    showSection("welcome");
+  }
+
+
+  function generateOTP() {
+    const phone = document.getElementById("phone").value;
+    const username = document.getElementById("username").value;
+    if (!username.trim()) return showMessage("Enter username.", "error");
+    if (!/^\d{10}$/.test(phone)) return showMessage("Enter valid 10-digit number.", "error");
+    generatedOTP = Math.floor(100000 + Math.random() * 900000).toString();
+    console.log("OTP:", generatedOTP);
+    document.getElementById("otp-section").style.display = "block";
+    showMessage("OTP sent (simulated).", "success");
+  }
+
+  function verifyOTP() {
+    const otp = document.getElementById("otp").value;
+    showMessage(otp === generatedOTP ? "OTP verified!" : "Invalid OTP", otp === generatedOTP ? "success" : "error");
+  }
+
+  function showMessage(msg, type) {
+    const messageDiv = document.getElementById("message");
+    messageDiv.className = type;
+    messageDiv.innerText = msg;
+  }
+
+  function submitPayment() {
+    const selected = document.querySelector('input[name="payment"]:checked');
+    const msg = document.getElementById("payment-message");
+    if (!selected) {
+      msg.innerText = "Please select a payment mode.";
+      return;
+    }
+    if (selected.value === "cod") {
+      msg.innerText = "Cash on Delivery selected.";
+    } else {
+      alert("Payment initiated via " + selected.value);
+      window.location.href = `upi://pay?pa=dailymarket@okaxis&pn=DailyMarket&am=100&cu=INR`;
+    }
+  }
+
+  function register() {
+  const name = document.getElementById("register-name").value.trim();
+  const pass = document.getElementById("register-password").value;
+  const confirmPass = document.getElementById("confirm-password").value;
+  const message = document.getElementById("login-message");
+
+  if (!name || !pass || !confirmPass) {
+    message.innerText = "Please fill all fields.";
+    message.className = "error";
+    return;
+  }
+
+  if (pass !== confirmPass) {
+    message.innerText = "Passwords do not match.";
+    message.className = "error";
+    return;
+  }
+
+  const user = {
+    username: name,
+    password: pass
+  };
+
+  localStorage.setItem("user", JSON.stringify(user));
+  message.innerText = "Account created! Please log in below.";
+  message.className = "success";
+
+  // Switch to login form
+  document.getElementById("register-form").style.display = "none";
+  document.getElementById("login-form").style.display = "block";
+  document.getElementById("login-title").innerText = "Login to Daily Market";
+}
+
+function login() {
+  const username = document.getElementById("login-username").value.trim();
+  const password = document.getElementById("login-password").value;
+  const message = document.getElementById("login-message");
+
+  const storedUser = JSON.parse(localStorage.getItem("user"));
+
+  if (!storedUser || storedUser.username !== username || storedUser.password !== password) {
+    message.innerText = "Invalid username or password.";
+    message.className = "error";
+    return;
+  }
+
+  message.innerText = "Thanks for login Daily Market!";
+  message.className = "success";
+
+  setTimeout(() => {
+    showSection("products"); // Go to products after login
+  }, 1000);
+}
+
+function startShippingProgress() {
+  const progressDiv = document.getElementById("shippingProgress");
+  const messageDiv = document.getElementById("shippingMessage");
+  const steps = ["Placed", "In Process", "Packed", "On the Way", "Delivered"];
+  let currentStep = 0;
+
+  function renderProgress() {
+    const totalSteps = steps.length;
+    const percent = (currentStep / (totalSteps - 1)) * 100;
+
+    progressDiv.innerHTML = `
+    <div class="progress-container">
+      <div class="progress-line"></div>
+      <div class="progress-fill" style="width: ${percent}%"></div>
+      <div class="progress-steps">
+        ${steps.map((step, i) => `
+          <div class="progress-step ${i <= currentStep ? 'active' : ''}">${step}</div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+
+  renderProgress();
+
+  const interval = setInterval(() => {
+    currentStep++;
+    if (currentStep >= steps.length) {
+      clearInterval(interval);
+      renderProgress();
+      messageDiv.innerHTML = `
+        <h2 style="color:green;">🎉 Delivered Successfully!</h2>
+        <button onclick="showSection('welcome')" style="margin-top: 15px; padding: 10px 20px; font-size: 1rem; background-color: #28a745; color: white; border: none; border-radius: 6px; cursor: pointer;">
+         Shop Again
+        </button>
+      `;
+      return;
+    }
+    renderProgress();
+  }, 1500);
+}
+
+  renderProducts(productList);
+  renderCart();
+</script>
+</body>
+</html> 
