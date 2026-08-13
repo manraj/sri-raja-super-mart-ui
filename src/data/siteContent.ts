@@ -45,25 +45,29 @@ export const siteContent = {
     ],
   },
   contact: {
-    email: 'srirajsupermart@gmail.com',
+    storeName: 'Sri Raja Supermart',
+    email: 'srirajasupermart@gmail.com',
     phone: '8925463163',
     phoneDisplay: '+91 89254 63163',
     phoneE164: '+918925463163',
     whatsappUrl: 'https://wa.me/918925463163',
     location: 'New Perungalathur, Chennai',
+    /** Easily identifiable building location — shown large and bold in the UI */
+    landmark: 'Tower 20, Ground Floor',
+    complex: 'Shriram Park 63',
+    addressLine:
+      'W33W+54Q, No. 16, GST Rd, opp. Perungalathur, New Perungalathur, Chennai, Tambaram, Tamil Nadu 600063',
     addressTamil:
-      'எண்.16, ஜி.எஸ்.டி ரோடு எதிரில், பெருங்களத்தூர் புதிய பெருங்களத்தூர், சென்னை, தமிழ்நாடு – 600063.',
+      'ஸ்ரீ ராஜா சூப்பர்மார்ட், டவர் 20, கிரவுண்ட் ஃப்ளோர், ஸ்ரீராம் பார்க் 63, எண்.16, ஜி.எஸ்.டி சாலை எதிரில், புதிய பெருங்களத்தூர், சென்னை, தமிழ்நாடு – 600063.',
     addressEnglish:
-      'No. 16, Opposite GST Road, New Perungalathur, Perungalathur, Chennai, Tamil Nadu 600063, India',
-    latitude: 12.901984,
-    longitude: 80.094669,
-    plusCode: 'W32V+VX3',
-    mapsUrl: 'https://www.google.com/maps?q=12.901984,80.094669',
-    mapsEmbedUrl:
-      'https://www.google.com/maps?q=12.901984,80.094669&z=16&output=embed',
+      'Sri Raja Supermart, Tower 20, Ground Floor, Shriram Park 63, W33W+54Q, No. 16, GST Rd, opp. Perungalathur, New Perungalathur, Chennai, Tambaram, Tamil Nadu 600063',
+    plusCode: 'W33W+54Q',
+    mapsUrl:
+      'https://www.google.com/maps/search/?api=1&query=Sri+Raja+Supermart+Tower+20+Ground+Floor+Shriram+Park+63+New+Perungalathur+Chennai+600063',
+    mapsEmbedUrl: 'https://www.google.com/maps?q=W33W%2B54Q&z=17&output=embed',
     shopImage: {
       src: '/images/contact/shopwithlocation.webp',
-      alt: 'Sri Raja Super Mart storefront in New Perungalathur, Chennai',
+      alt: 'Sri Raja Supermart storefront at Tower 20, Shriram Park 63, New Perungalathur',
     },
     businessHours: [
       { days: 'Monday – Saturday', hours: '7:00 AM – 10:00 PM' },

@@ -1,4 +1,4 @@
-import { CardContainer, PageBanner, PageSeo, SectionTitle } from '../components/common'
+import { CardContainer, PageBanner, PageSeo, SectionTitle, StoreAddress } from '../components/common'
 import { APP_NAME } from '../constants'
 import { siteContent } from '../data/siteContent'
 import { classNames } from '../utils/classNames'
@@ -41,7 +41,7 @@ export function ContactPage() {
           <SectionTitle
             id="contact-details"
             title="Store details"
-            subtitle="Verified contact information for Sri Raja Super Mart"
+            subtitle="Verified contact information for Sri Raja Supermart"
           />
           <CardContainer className="max-w-3xl">
             <dl className="space-y-5 text-sm text-text-secondary sm:text-base">
@@ -69,22 +69,13 @@ export function ContactPage() {
               </div>
               <div>
                 <dt className="font-medium text-text-primary">Address</dt>
-                <dd className="mt-1 space-y-2 leading-relaxed">
-                  <p lang="ta">{contact.addressTamil}</p>
-                  <p>{contact.addressEnglish}</p>
+                <dd className="mt-2">
+                  <StoreAddress />
                 </dd>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <dt className="font-medium text-text-primary">Coordinates</dt>
-                  <dd className="mt-1">
-                    {contact.latitude}° N, {contact.longitude}° E
-                  </dd>
-                </div>
-                <div>
-                  <dt className="font-medium text-text-primary">Plus Code</dt>
-                  <dd className="mt-1">{contact.plusCode}</dd>
-                </div>
+              <div>
+                <dt className="font-medium text-text-primary">Plus Code</dt>
+                <dd className="mt-1">{contact.plusCode}</dd>
               </div>
             </dl>
           </CardContainer>
@@ -156,11 +147,11 @@ export function ContactPage() {
           <SectionTitle
             id="contact-map"
             title="Find us on the map"
-            subtitle="New Perungalathur, Chennai"
+            subtitle="Tower 20, Ground Floor — Shriram Park 63, New Perungalathur"
           />
           <div className="overflow-hidden rounded-xl shadow-sm ring-1 ring-slate-200/80 sm:rounded-2xl">
             <iframe
-              title="Sri Raja Super Mart location on Google Maps"
+              title="Sri Raja Supermart location on Google Maps"
               src={contact.mapsEmbedUrl}
               className="aspect-[16/10] h-auto w-full min-h-64 border-0"
               loading="lazy"

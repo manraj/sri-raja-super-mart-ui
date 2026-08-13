@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { SectionTitle } from '../common'
+import { SectionTitle, StoreAddress } from '../common'
 import { ROUTES } from '../../constants'
 import { homeStoreVisit, homeStoreVisitIntro } from '../../data/homeContent'
 import { siteContent } from '../../data/siteContent'
@@ -41,10 +41,7 @@ export function HomeStoreVisit() {
               {homeStoreVisit.description}
             </p>
 
-            <address className="not-italic text-sm leading-relaxed text-text-primary sm:text-base">
-              <p lang="ta">{contact.addressTamil}</p>
-              <p className="mt-2 text-text-secondary">{contact.addressEnglish}</p>
-            </address>
+            <StoreAddress compact />
 
             <ul className="space-y-1 text-sm text-text-secondary">
               {contact.businessHours.map((slot) => (
