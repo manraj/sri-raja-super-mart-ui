@@ -135,3 +135,10 @@ export const products: Product[] = [
     price: 50,
   },
 ]
+
+export function getProductById(
+  id: string,
+  catalog: Product[] = products,
+): Product | undefined {
+  return catalog.find((product) => product.id === id)
+}

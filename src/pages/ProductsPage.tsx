@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { CategorySection } from '../components/products/CategorySection'
 import { ProductSearchBar } from '../components/products/ProductSearchBar'
@@ -7,11 +7,22 @@ import { PRODUCT_CATEGORIES } from '../constants/productCategories'
 import { products } from '../data/products'
 import { useCart } from '../features/cart/CartContext'
 import { useProductSearch } from '../features/products/useProductSearch'
+import type { ProductCategory } from '../types/product'
+
+function isProductCategory(value: string | null): value is ProductCategory {
+  return PRODUCT_CATEGORIES.some((category) => category.id === value)
+}
 
 export function ProductsPage() {
   const { addItem } = useCart()
   const [searchParams] = useSearchParams()
   const { query, setQuery, filtered } = useProductSearch(products)
+
+  const categoryFilter = searchParams.get('category')
+  const visibleCategories = useMemo(() => {
+    if (!isProductCategory(categoryFilter)) return PRODUCT_CATEGORIES
+    return PRODUCT_CATEGORIES.filter((category) => category.id === categoryFilter)
+  }, [categoryFilter])
 
   useEffect(() => {
     const q = searchParams.get('q') ?? ''
@@ -24,7 +35,7 @@ export function ProductsPage() {
       <PageBanner title="Our Products" subtitle="Browse fresh groceries by category" />
       <ProductSearchBar value={query} onChange={setQuery} />
       <div className="flex flex-col gap-10">
-        {PRODUCT_CATEGORIES.map(({ id, label }) => (
+        {visibleCategories.map(({ id, label }) => (
           <CategorySection
             key={id}
             category={id}
