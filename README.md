@@ -1,14 +1,64 @@
 # Sri Raja Super Mart
 
-Coming-soon landing page for **Sri Raja Super Mart** — built with React, TypeScript, Vite, Tailwind CSS, and React Router.
+Client-side grocery storefront for **Sri Raja Super Mart** — browse products, manage a cart, check out with demo payment options, and track a simulated delivery. Built with React, TypeScript, Vite, Tailwind CSS, and React Router. Deployed on Firebase Hosting.
+
+**Live:** [srirajasupermart.com](https://srirajasupermart.com) · [sri-raja-super-mart.web.app](https://sri-raja-super-mart.web.app)
+
+## Project scope
+
+This is a **frontend-only SPA**. Auth, cart, order session, and shipping progress are persisted in the browser (`localStorage` / session helpers). There is no backend API, real payment gateway, or server-side inventory yet.
+
+| In scope | Out of scope (for now) |
+|----------|-------------------------|
+| Product catalog & search | Real payments / UPI settlement |
+| Cart & checkout UI flow | Backend auth, orders, inventory |
+| Demo COD + UPI deep links | Admin / CMS |
+| Simulated shipping tracker | Multi-user accounts / sync |
+| Optional local register/login | Push notifications, analytics |
+
+## Features & functionality
+
+### Pages
+
+| Route | Page | What it does |
+|-------|------|--------------|
+| `/` | Home | Welcome banner, tagline, CTA to shop |
+| `/about` | About | Store story + contact (email, phone, location) |
+| `/login` | Login | Register / login (optional; guest checkout allowed) |
+| `/products` | Products | Catalog by category with search + add to cart |
+| `/cart` | Cart | Review items, adjust qty, remove, checkout |
+| `/payment` | Payment | Choose payment mode, confirm, continue to shipping |
+| `/shipping` | Shipping | Animated delivery progress until “Delivered” |
+| `*` | Not found | 404 fallback |
+
+### Shopping flow
+
+1. **Browse** — Products in Vegetables, Fruits, Grocery, Snacks, Dairy (static data + `/public/products` images).
+2. **Search** — Filter products by name on the products page.
+3. **Cart** — Add items; quantities persist in `localStorage`. Totals shown in INR.
+4. **Payment** — COD, GPay, PhonePe, or Paytm. Non-COD opens a placeholder UPI link; order session is saved, then user goes to shipping. Empty cart redirects back to cart.
+5. **Shipping** — Step progress animation. On completion, cart and order session are cleared.
+
+### Auth (optional)
+
+- Register and login against credentials stored in the browser.
+- Login is **not required** to shop or check out.
+- Session restored from storage on reload.
+
+### Cross-cutting
+
+- Shared layout: header nav, footer, responsive shell.
+- Per-page SEO via `react-helmet-async` (`PageSeo` + `PAGE_SEO`).
+- Brand theme: green/orange tokens, Poppins, Tailwind utilities.
 
 ## Tech stack
 
-- **React 19** + **TypeScript**
-- **Vite** — dev server and production builds
-- **Tailwind CSS v4** — theme colors in `tailwind.config.js` + `src/styles/theme.ts`
-- **React Router** — SPA routing with lazy-loaded pages
+- **React 19** + **TypeScript** (strict)
+- **Vite 6** — dev server and production builds
+- **Tailwind CSS v4** — theme in `tailwind.config.js` + `src/styles/theme.ts`
+- **React Router 7** — SPA routing with lazy-loaded pages
 - **react-helmet-async** — per-page SEO meta tags
+- **Firebase Hosting** — static deploy of `dist/`
 
 ## Prerequisites
 
@@ -93,15 +143,16 @@ After DNS propagates, https://srirajasupermart.com will serve this site.
 
 ```
 src/
-├── components/
-│   ├── common/       # PageBanner, PageSeo, CardContainer, …
-│   └── layout/       # Header, Footer, MainLayout
-├── constants/        # ROUTES, SEO, env
-├── data/             # Site content for the landing page
-├── pages/            # HomePage, NotFoundPage
-├── routes/           # AppRoutes.tsx
-├── styles/
-└── utils/
+├── app/              # AppProviders (Auth + Cart)
+├── components/       # UI by domain (common, layout, auth, cart, products, …)
+├── constants/        # ROUTES, SEO, categories, payment methods, env
+├── data/             # Static products + site content
+├── features/         # Contexts, storage, hooks, domain helpers
+├── pages/            # Route screens (lazy-loaded)
+├── routes/           # AppRoutes + router
+├── styles/           # Global CSS + theme tokens
+├── types/            # Shared TypeScript types
+└── utils/            # storage, currency (INR), classNames
 ```
 
 ## Environment variables
@@ -113,7 +164,10 @@ src/
 
 ## Future expansion (not implemented)
 
-Architecture is prepared for additional pages, CMS/API integration, and backend services.
+- Backend API / CMS for catalog and orders
+- Real authentication and multi-device sync
+- Production payment gateway integration
+- Admin tools for inventory and fulfillment
 
 ## License
 

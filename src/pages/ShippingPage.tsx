@@ -1,16 +1,20 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ShippingProgress } from '../components/shipping/ShippingProgress'
 import { CardContainer, PageBanner, PageSeo, TextLink } from '../components/common'
 import { ROUTES } from '../constants'
 import { useCart } from '../features/cart/CartContext'
-import { clearOrderSession, loadOrderSession } from '../features/order/orderStorage'
+import {
+  clearOrderSession,
+  loadOrderSession,
+  updateOrderStatus,
+} from '../features/order/orderStorage'
 import { useShippingProgress } from '../features/shipping/useShippingProgress'
 
 export function ShippingPage() {
   const navigate = useNavigate()
   const { clearCart } = useCart()
-  const orderSession = loadOrderSession()
+  const [orderSession] = useState(() => loadOrderSession())
   const { steps, currentStep, progressPercent, isComplete } = useShippingProgress(
     Boolean(orderSession),
   )
@@ -22,11 +26,12 @@ export function ShippingPage() {
   }, [orderSession, navigate])
 
   useEffect(() => {
-    if (isComplete) {
-      clearCart()
-      clearOrderSession()
-    }
-  }, [isComplete, clearCart])
+    if (!isComplete || !orderSession) return
+
+    updateOrderStatus(orderSession.orderId, 'delivered')
+    clearCart()
+    clearOrderSession()
+  }, [isComplete, orderSession, clearCart])
 
   if (!orderSession) return null
 
@@ -46,7 +51,8 @@ export function ShippingPage() {
             <p className="mt-2 text-sm text-text-secondary">
               Thank you for shopping with Sri Raja Super Mart.
             </p>
-            <div className="mt-6">
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
+              <TextLink to={ROUTES.ORDERS} label="View Orders" />
               <TextLink to={ROUTES.HOME} label="Shop Again" />
             </div>
           </div>

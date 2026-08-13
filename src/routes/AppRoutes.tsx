@@ -9,6 +9,9 @@ const HomePage = lazy(() =>
 const AboutPage = lazy(() =>
   import('../pages/AboutPage').then((m) => ({ default: m.AboutPage })),
 )
+const ContactPage = lazy(() =>
+  import('../pages/ContactPage').then((m) => ({ default: m.ContactPage })),
+)
 const LoginPage = lazy(() =>
   import('../pages/LoginPage').then((m) => ({ default: m.LoginPage })),
 )
@@ -24,6 +27,9 @@ const PaymentPage = lazy(() =>
 const ShippingPage = lazy(() =>
   import('../pages/ShippingPage').then((m) => ({ default: m.ShippingPage })),
 )
+const OrdersPage = lazy(() =>
+  import('../pages/OrdersPage').then((m) => ({ default: m.OrdersPage })),
+)
 const NotFoundPage = lazy(() =>
   import('../pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 )
@@ -35,11 +41,13 @@ export const appRoutes: RouteObject[] = [
     children: [
       { index: true, element: <HomePage /> },
       { path: ROUTES.ABOUT.slice(1), element: <AboutPage /> },
+      { path: ROUTES.CONTACT.slice(1), element: <ContactPage /> },
       { path: ROUTES.LOGIN.slice(1), element: <LoginPage /> },
       { path: ROUTES.PRODUCTS.slice(1), element: <ProductsPage /> },
       { path: ROUTES.CART.slice(1), element: <CartPage /> },
       { path: ROUTES.PAYMENT.slice(1), element: <PaymentPage /> },
       { path: ROUTES.SHIPPING.slice(1), element: <ShippingPage /> },
+      { path: ROUTES.ORDERS.slice(1), element: <OrdersPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

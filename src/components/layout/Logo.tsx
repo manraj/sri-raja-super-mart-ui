@@ -1,17 +1,29 @@
-import { APP_NAME } from '../../constants'
+import { Link } from 'react-router-dom'
+import { APP_NAME, ROUTES } from '../../constants'
+import { classNames } from '../../utils/classNames'
 
-export function Logo() {
+type LogoProps = {
+  className?: string
+  size?: 'sm' | 'md'
+}
+
+export function Logo({ className, size = 'md' }: LogoProps) {
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      <span
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-white"
-        aria-hidden
-      >
-        S
-      </span>
-      <span className="truncate text-base font-semibold text-text-primary sm:text-lg">
-        {APP_NAME}
-      </span>
-    </div>
+    <Link
+      to={ROUTES.HOME}
+      className={classNames('inline-flex shrink-0 items-center', className)}
+      aria-label={APP_NAME}
+    >
+      <img
+        src="/logo-header.webp"
+        alt={APP_NAME}
+        className={classNames(
+          'w-auto object-contain',
+          size === 'sm' ? 'h-10 sm:h-11' : 'h-12 sm:h-14',
+        )}
+        width={160}
+        height={56}
+      />
+    </Link>
   )
 }

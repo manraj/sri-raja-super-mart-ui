@@ -7,7 +7,7 @@ export function Footer() {
   return (
     <footer className="mt-auto border-t border-slate-200/80 bg-white">
       <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-        <Logo />
+        <Logo size="sm" />
         <p className="mt-4 max-w-xl text-sm leading-relaxed text-text-secondary">
           Fresh products, great value — shop online with Sri Raja Super Mart.
         </p>

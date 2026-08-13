@@ -5,7 +5,11 @@ import { CardContainer, PageBanner, PageSeo } from '../components/common'
 import { ROUTES } from '../constants'
 import type { PaymentMethodId } from '../constants/paymentMethods'
 import { useCart } from '../features/cart/CartContext'
-import { saveOrderSession } from '../features/order/orderStorage'
+import {
+  createOrderId,
+  saveOrder,
+  saveOrderSession,
+} from '../features/order/orderStorage'
 import { buildUpiLink, getPaymentSuccessMessage } from '../features/payment/upi'
 
 export function PaymentPage() {
@@ -21,7 +25,18 @@ export function PaymentPage() {
   }, [items.length, navigate])
 
   const handleConfirm = () => {
-    saveOrderSession({ paymentMethod: selected, total })
+    const orderId = createOrderId()
+
+    saveOrder({
+      id: orderId,
+      createdAt: new Date().toISOString(),
+      items: items.map((item) => ({ ...item })),
+      paymentMethod: selected,
+      total,
+      status: 'in_transit',
+    })
+
+    saveOrderSession({ orderId, paymentMethod: selected, total })
     setMessage(getPaymentSuccessMessage(selected))
 
     if (selected !== 'cod') {

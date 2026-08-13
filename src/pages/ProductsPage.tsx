@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { CategorySection } from '../components/products/CategorySection'
 import { ProductSearchBar } from '../components/products/ProductSearchBar'
 import { PageBanner, PageSeo } from '../components/common'
@@ -8,7 +10,13 @@ import { useProductSearch } from '../features/products/useProductSearch'
 
 export function ProductsPage() {
   const { addItem } = useCart()
+  const [searchParams] = useSearchParams()
   const { query, setQuery, filtered } = useProductSearch(products)
+
+  useEffect(() => {
+    const q = searchParams.get('q') ?? ''
+    setQuery(q)
+  }, [searchParams, setQuery])
 
   return (
     <>

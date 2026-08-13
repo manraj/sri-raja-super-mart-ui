@@ -1,0 +1,133 @@
+# Sri Raja Super Mart UI — Cursor Rules
+
+## Project overview
+
+Client-side SPA for **Sri Raja Super Mart** (grocery/supermarket storefront).
+Demo/client-only app: auth, cart, payment selection, and shipping progress use **browser storage** — no backend API yet.
+Deployed via **Firebase Hosting** (`arivoli-academy` / site `sri-raja-super-mart`).
+
+## Tech stack
+
+| Layer | Choice |
+|-------|--------|
+| UI | React 19 + TypeScript (strict) |
+| Build | Vite 6 |
+| Styling | Tailwind CSS v4 (`@tailwindcss/vite`) |
+| Routing | React Router DOM 7 (`createBrowserRouter`) |
+| SEO | `react-helmet-async` |
+| Package manager | npm |
+| Deploy | Firebase Hosting → `dist/` |
+
+**Do not add** state libraries (Redux, Zustand, etc.), UI kits, or CSS frameworks unless explicitly requested. Prefer the existing lightweight patterns.
+
+## Architecture
+
+```
+src/
+├── app/           # AppProviders (Auth + Cart)
+├── components/    # UI by domain: common, layout, auth, cart, products, payment, shipping
+├── constants/     # ROUTES, SEO, ENV, categories, payment methods
+├── data/          # Static content (products, siteContent)
+├── features/      # Domain logic: contexts, storage helpers, hooks, utils
+├── pages/         # Route-level screens (lazy-loaded)
+├── routes/        # AppRoutes + router export
+├── styles/        # index.css + theme.ts (COLORS)
+├── types/         # Shared TypeScript interfaces
+└── utils/         # Pure helpers (storage, currency, classNames)
+```
+
+### Layering rules
+
+1. **Pages** compose feature hooks/contexts + components. Keep pages thin.
+2. **Features** own domain state, persistence, and business helpers (`AuthContext`, `CartContext`, `*Storage`, hooks).
+3. **Components** are presentational where possible; put reusable UI in `components/common`.
+4. **Types** live in `src/types/` — do not inline shared domain types in components.
+5. **Constants** (`ROUTES`, `PAGE_SEO`, categories) are the single source of truth — never hardcode paths or SEO strings in pages.
+6. **Data** (`src/data/`) is static catalog/content until a real API exists.
+
+## Coding conventions
+
+### Components & exports
+
+- Use **named function exports**: `export function HomePage() { ... }`.
+- Prefer **named exports** over default exports (pages use named exports; lazy imports remap `default`).
+- Colocate domain UI under the matching `components/<domain>/` folder.
+- Re-export shared UI from `components/common/index.ts` and layout from `components/layout/index.ts`.
+- Props: explicit interfaces/types (`PrimaryButtonProps`); optional `className` for style extension.
+
+### React patterns
+
+- Functional components only.
+- Context providers: nullable context + hook that throws if used outside provider (`useAuth`, `useCart`).
+- Wrap providers in `src/app/AppProviders.tsx`; register new global providers there.
+- Use `useCallback` / `useMemo` for context values (existing pattern).
+- Pages are **lazy-loaded** in `AppRoutes.tsx` with `Suspense` + `PageLoader` in `AppLayout`.
+
+### TypeScript
+
+- Strict mode is on (`noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax`).
+- Use `import type` for type-only imports.
+- Prefer `as const` for constant maps (`ROUTES`, `ENV`).
+- Keep domain types in `src/types/` (`Product`, `CartItem`, `AuthUser`, `OrderSession`).
+
+### Styling
+
+- Tailwind utility classes; theme tokens from `src/styles/theme.ts` → `tailwind.config.js`.
+- Brand colors: `primary` (#2E7D32), `secondary` (#F57C00), `background`, `soft-green`, `text-primary`, `text-secondary`.
+- Font: **Poppins** (`font-sans`).
+- Merge classes with `classNames` / `cn` from `src/utils` — do not introduce `clsx`/`tailwind-merge` unless needed.
+- Preserve responsive, mobile-first layouts (`sm:`, `md:`, `lg:`) and `min-w-0` / overflow guards used in layout.
+- Focus styles: use existing `focus-visible` / ring patterns for a11y.
+
+### Routing & navigation
+
+- Define paths only in `src/constants/routes.ts` (`ROUTES`).
+- Navigate with `ROUTES.*` and React Router (`Link`, `useNavigate`).
+- Nested routes under `AppLayout` → `MainLayout` (Header / content / Footer).
+- Firebase SPA rewrite already serves `index.html` for all paths — keep client routes compatible.
+
+### SEO
+
+- Every page should render `<PageSeo page="..." />` using keys from `PAGE_SEO`.
+- When adding a page, update `constants/seo.ts` and wire `PageSeo`.
+
+### State & persistence
+
+- Auth + cart: React Context + `localStorage` via `src/utils/storage.ts` helpers.
+- Feature-specific keys/helpers live next to the feature (`authStorage`, `cartStorage`, `orderStorage`).
+- Money: always format with `formatInr` from `src/utils/currency.ts` (INR / `en-IN`).
+- Product images: static assets under `public/products/*.webp`, referenced as `/products/...`.
+
+### Forms & UX
+
+- Reuse `FormField`, `PrimaryButton`, `StatusMessage`, `EmptyState`, `CardContainer`, `PageBanner`.
+- Auth validation returns error **strings** from context methods (`string | null`) — keep that pattern for simple forms.
+- Checkout flow: Products → Cart → Payment → Shipping. Do not break this sequence without updating related pages and order session storage.
+
+## Best practices
+
+- Match existing file naming: `PascalCase` components/pages, `camelCase` hooks/utils (`useProductSearch`, `cartUtils`).
+- Keep functions small; extract feature utils instead of bloating contexts.
+- Validate user input at the feature/context layer for auth and checkout.
+- Prefer extending existing components over creating parallel ones.
+- After meaningful changes, run `npm run lint` and `npm run build` when practical.
+- Env vars must be prefixed with `VITE_` and read via `src/constants/env.ts` or `APP_NAME` — never commit `.env`.
+- Do not commit secrets, credentials, or real payment integrations casually; current payment flow is UI/demo only.
+
+## Out of scope / avoid
+
+- Do not introduce a backend, Firebase Auth/Firestore, or real payment gateway unless requested.
+- Do not replace Tailwind theme tokens with one-off hex values in components when a token exists.
+- Do not add path aliases unless the Vite/TS config is updated together.
+- Do not expand README or add docs unless asked.
+- Avoid drive-by refactors unrelated to the task.
+
+## Scripts reference
+
+```bash
+npm run dev       # Vite dev server (localhost:5173)
+npm run build     # tsc -b && vite build → dist/
+npm run lint      # ESLint
+npm run preview   # Preview production build
+firebase deploy --only hosting:sri-raja-super-mart
+```
