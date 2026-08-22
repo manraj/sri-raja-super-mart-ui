@@ -10,31 +10,38 @@ type LoginFormProps = {
 
 export function LoginForm({ onSuccess }: LoginFormProps) {
   const { login } = useAuth()
-  const [username, setUsername] = useState('')
+  const [usernameOrEmail, setUsernameOrEmail] = useState('')
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState<'success' | 'error'>('success')
+  const [submitting, setSubmitting] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const error = login(username, password)
-    if (error) {
-      setMessage(error)
-      setMessageType('error')
-      return
+    setSubmitting(true)
+    setMessage('')
+    try {
+      const error = await login(usernameOrEmail, password)
+      if (error) {
+        setMessage(error)
+        setMessageType('error')
+        return
+      }
+      setMessage('Thanks for logging in to Sri Raja Super Mart!')
+      setMessageType('success')
+      onSuccess?.()
+    } finally {
+      setSubmitting(false)
     }
-    setMessage('Thanks for logging in to Sri Raja Super Mart!')
-    setMessageType('success')
-    onSuccess?.()
   }
 
   return (
     <form onSubmit={handleSubmit}>
       <FormField
         id="login-username"
-        label="Username"
-        value={username}
-        onChange={(e) => setUsername(e.target.value)}
+        label="Username or email"
+        value={usernameOrEmail}
+        onChange={(e) => setUsernameOrEmail(e.target.value)}
         required
         autoComplete="username"
       />
@@ -47,7 +54,12 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
         required
         autoComplete="current-password"
       />
-      <PrimaryButton label="Login" type="submit" fullWidth />
+      <PrimaryButton
+        label={submitting ? 'Signing in…' : 'Login'}
+        type="submit"
+        fullWidth
+        disabled={submitting}
+      />
       <StatusMessage message={message} type={messageType} />
     </form>
   )

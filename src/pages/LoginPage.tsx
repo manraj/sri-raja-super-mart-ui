@@ -38,7 +38,7 @@ export function LoginPage() {
         {mode === 'register' ? (
           <RegisterForm
             onRegistered={() => {
-              setMode('login')
+              goToProducts()
             }}
           />
         ) : (

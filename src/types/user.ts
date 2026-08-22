@@ -1,8 +1,6 @@
-export interface StoredUser {
-  username: string
-  password: string
-}
-
 export interface AuthUser {
+  userId: string
   username: string
+  email: string
+  displayName: string
 }

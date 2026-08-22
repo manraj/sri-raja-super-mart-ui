@@ -1,17 +1,9 @@
-import type { AuthUser, StoredUser } from '../../types/user'
+import type { AuthUser } from '../../types/user'
 import { readStorage, removeStorage, writeStorage } from '../../utils/storage'
 
-const USER_KEY = 'user'
 const SESSION_KEY = 'authSession'
 
-export function loadStoredUser(): StoredUser | null {
-  return readStorage<StoredUser | null>(USER_KEY, null)
-}
-
-export function saveStoredUser(user: StoredUser): void {
-  writeStorage(USER_KEY, user)
-}
-
+/** Cached UI summary only — authoritative session is the `__session` cookie. */
 export function loadAuthSession(): AuthUser | null {
   return readStorage<AuthUser | null>(SESSION_KEY, null)
 }
@@ -22,4 +14,5 @@ export function saveAuthSession(user: AuthUser): void {
 
 export function clearAuthSession(): void {
   removeStorage(SESSION_KEY)
+  removeStorage('user')
 }

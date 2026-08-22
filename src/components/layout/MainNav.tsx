@@ -205,7 +205,7 @@ export function MainNav() {
                     role="menuitem"
                     className="block w-full px-4 py-2.5 text-left text-sm font-medium text-text-primary hover:bg-soft-green/60"
                     onClick={() => {
-                      logout()
+                      void logout()
                       setProfileOpen(false)
                       setMenuOpen(false)
                     }}

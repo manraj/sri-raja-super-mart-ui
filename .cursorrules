@@ -3,8 +3,10 @@
 ## Project overview
 
 Client-side SPA for **Sri Raja Super Mart** (grocery/supermarket storefront).
-Demo/client-only app: auth, cart, payment selection, and shipping progress use **browser storage** — no backend API yet.
+Auth uses shared Arivoli orchestration (`/app-api/auth/*`) via `src/integrations/backend` (cookie session). Cart/payment/shipping remain client-side for now.
 Deployed via **Firebase Hosting** (`arivoli-academy` / site `sri-raja-super-mart`).
+
+**Readonly:** Do not modify `academic-ui` from this workspace/session.
 
 ## Tech stack
 
@@ -27,13 +29,14 @@ src/
 ├── app/           # AppProviders (Auth + Cart)
 ├── components/    # UI by domain: common, layout, auth, cart, products, payment, shipping
 ├── constants/     # ROUTES, SEO, ENV, categories, payment methods
-├── data/          # Static content (products, siteContent)
+├── data/          # Static content (products, siteContent, homeContent)
 ├── features/      # Domain logic: contexts, storage helpers, hooks, utils
-├── pages/         # Route-level screens (lazy-loaded)
-├── routes/        # AppRoutes + router export
-├── styles/        # index.css + theme.ts (COLORS)
-├── types/         # Shared TypeScript interfaces
-└── utils/         # Pure helpers (storage, currency, classNames)
+├── integrations/  # Shared backend facades (orchestration auth, etc.)
+├── pages/         # Route screens (lazy-loaded)
+├── routes/        # AppRoutes + router
+├── styles/
+├── types/
+└── utils/
 ```
 
 ### Layering rules

@@ -11,22 +11,37 @@ type RegisterFormProps = {
 export function RegisterForm({ onRegistered }: RegisterFormProps) {
   const { register } = useAuth()
   const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
+  const [displayName, setDisplayName] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState<'success' | 'error'>('success')
+  const [submitting, setSubmitting] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const error = register(username, password, confirmPassword)
-    if (error) {
-      setMessage(error)
-      setMessageType('error')
-      return
+    setSubmitting(true)
+    setMessage('')
+    try {
+      const error = await register(
+        username,
+        email,
+        password,
+        confirmPassword,
+        displayName || username,
+      )
+      if (error) {
+        setMessage(error)
+        setMessageType('error')
+        return
+      }
+      setMessage('Account created — you are signed in.')
+      setMessageType('success')
+      onRegistered()
+    } finally {
+      setSubmitting(false)
     }
-    setMessage('Account created! Please log in below.')
-    setMessageType('success')
-    onRegistered()
   }
 
   return (
@@ -38,6 +53,22 @@ export function RegisterForm({ onRegistered }: RegisterFormProps) {
         onChange={(e) => setUsername(e.target.value)}
         required
         autoComplete="username"
+      />
+      <FormField
+        id="register-email"
+        label="Email"
+        type="email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        required
+        autoComplete="email"
+      />
+      <FormField
+        id="register-display-name"
+        label="Display name"
+        value={displayName}
+        onChange={(e) => setDisplayName(e.target.value)}
+        autoComplete="name"
       />
       <FormField
         id="register-password"
@@ -57,7 +88,12 @@ export function RegisterForm({ onRegistered }: RegisterFormProps) {
         required
         autoComplete="new-password"
       />
-      <PrimaryButton label="Create Account" type="submit" fullWidth />
+      <PrimaryButton
+        label={submitting ? 'Creating…' : 'Create Account'}
+        type="submit"
+        fullWidth
+        disabled={submitting}
+      />
       <StatusMessage message={message} type={messageType} />
     </form>
   )
