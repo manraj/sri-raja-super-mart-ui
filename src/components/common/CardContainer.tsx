@@ -10,8 +10,7 @@ export function CardContainer({ children, className }: CardContainerProps) {
   return (
     <article
       className={classNames(
-        'min-w-0 rounded-xl border border-slate-200/80 bg-white p-4 sm:rounded-2xl sm:p-5 md:p-6',
-        'shadow-sm transition-shadow hover:shadow-md',
+        'app-card min-w-0 p-4 transition-shadow hover:shadow-md sm:p-5 md:p-6',
         className,
       )}
     >

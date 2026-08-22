@@ -11,4 +11,5 @@ export const ENV = {
    */
   appApiBaseUrl: typeof __APP_API_BASE_URL__ !== 'undefined' ? __APP_API_BASE_URL__ : '/app-api',
   isProduction: import.meta.env.PROD,
+  isDevelopment: import.meta.env.DEV,
 } as const

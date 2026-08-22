@@ -1,12 +1,14 @@
 import { Logo } from './Logo'
 import { MainNav } from './MainNav'
+import { ThemeSwitcher } from '../../platform/theme/ThemeSwitcher'
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-3 sm:gap-4 sm:px-6 lg:px-8">
+    <header className="app-header sticky top-0 z-50 backdrop-blur">
+      <div className="app-header-inner mx-auto flex w-full items-center gap-3 px-4 sm:gap-4 sm:px-6 lg:px-8">
         <Logo />
         <MainNav />
+        <ThemeSwitcher compact className="hidden shrink-0 sm:inline-flex" />
       </div>
     </header>
   )

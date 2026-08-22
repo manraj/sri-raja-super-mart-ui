@@ -89,9 +89,9 @@ export function MainNav() {
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     classNames(
-      'rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
+      'app-nav-link rounded-lg px-3 py-2 text-sm font-semibold transition-colors',
       isActive
-        ? 'bg-soft-green text-primary'
+        ? 'bg-soft-green text-primary data-[active=true]:bg-soft-green'
         : 'text-text-secondary hover:bg-soft-green/60 hover:text-primary',
     )
 
@@ -120,7 +120,9 @@ export function MainNav() {
               key={to}
               to={to}
               end={'end' in rest ? rest.end : false}
-              className={linkClass}
+              className={({ isActive }) =>
+                classNames(linkClass({ isActive }), isActive && 'is-active')
+              }
               onClick={() => setMenuOpen(false)}
             >
               {label}
@@ -142,7 +144,7 @@ export function MainNav() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search"
-            className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            className="app-header-search-input min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
           <button
             type="submit"
@@ -155,7 +157,7 @@ export function MainNav() {
         <div className="flex items-center gap-2">
           <Link
             to={ROUTES.CART}
-            className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg text-text-primary transition-colors hover:bg-soft-green/60 hover:text-primary"
+            className="app-header-icon-button relative inline-flex h-10 w-10 items-center justify-center rounded-lg text-text-primary transition-colors hover:bg-soft-green/60 hover:text-primary"
             aria-label={itemCount > 0 ? `Cart, ${itemCount} items` : 'Cart'}
             onClick={() => setMenuOpen(false)}
           >
@@ -218,7 +220,9 @@ export function MainNav() {
           ) : (
             <NavLink
               to={ROUTES.LOGIN}
-              className={linkClass}
+              className={({ isActive }) =>
+                classNames(linkClass({ isActive }), isActive && 'is-active')
+              }
               onClick={() => setMenuOpen(false)}
             >
               Login

@@ -1,0 +1,182 @@
+/**
+ * Theme and layout tokens are applied through CSS custom properties on
+ * `html[data-theme]` and `html[data-layout]`.
+ *
+ * Tailwind color utilities (primary, background, etc.) map to these variables,
+ * so components stay theme-aware without hard-coded palette values.
+ */
+
+:root,
+[data-theme='fresh'] {
+  --color-primary: #2e7d32;
+  --color-secondary: #f57c00;
+  --color-background: #fafaf8;
+  --color-surface: #ffffff;
+  --color-soft-accent: #e8f5e9;
+  --color-text-primary: #1b2e1c;
+  --color-text-secondary: #5a6b5c;
+  --color-border: rgb(226 232 240 / 0.8);
+  --color-header-bg: rgb(255 255 255 / 0.95);
+  --color-header-text: var(--color-text-primary);
+  --color-header-border: rgb(226 232 240 / 0.8);
+  --color-banner-from: color-mix(in srgb, var(--color-primary) 90%, black);
+  --color-banner-via: var(--color-primary);
+  --color-banner-to: color-mix(in srgb, var(--color-secondary) 70%, transparent);
+}
+
+[data-theme='ocean'] {
+  --color-primary: #0277bd;
+  --color-secondary: #00838f;
+  --color-background: #f4f9fc;
+  --color-surface: #ffffff;
+  --color-soft-accent: #e1f5fe;
+  --color-text-primary: #0d2137;
+  --color-text-secondary: #4a6572;
+  --color-border: rgb(207 226 236 / 0.9);
+  --color-header-bg: rgb(255 255 255 / 0.95);
+  --color-header-text: var(--color-text-primary);
+  --color-header-border: rgb(207 226 236 / 0.9);
+  --color-banner-from: color-mix(in srgb, var(--color-primary) 90%, black);
+  --color-banner-via: var(--color-primary);
+  --color-banner-to: color-mix(in srgb, var(--color-secondary) 70%, transparent);
+}
+
+[data-theme='sunset'] {
+  --color-primary: #c62828;
+  --color-secondary: #ef6c00;
+  --color-background: #fffaf7;
+  --color-surface: #ffffff;
+  --color-soft-accent: #ffe0b2;
+  --color-text-primary: #3e2723;
+  --color-text-secondary: #6d4c41;
+  --color-border: rgb(239 224 214 / 0.95);
+  --color-header-bg: rgb(255 255 255 / 0.95);
+  --color-header-text: var(--color-text-primary);
+  --color-header-border: rgb(239 224 214 / 0.95);
+  --color-banner-from: color-mix(in srgb, var(--color-primary) 90%, black);
+  --color-banner-via: var(--color-primary);
+  --color-banner-to: color-mix(in srgb, var(--color-secondary) 70%, transparent);
+}
+
+:root,
+[data-layout='classic'] {
+  --layout-content-max-width: 80rem;
+  --layout-content-padding-x: clamp(1rem, 2vw, 2.5rem);
+  --layout-content-padding-y: clamp(1.5rem, 2.5vw, 2.5rem);
+  --layout-section-gap: 2.5rem;
+  --layout-radius-sm: 0.75rem;
+  --layout-radius-md: 1rem;
+  --layout-radius-lg: 1.25rem;
+  --layout-card-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+  --layout-header-padding-y: 0.75rem;
+}
+
+[data-layout='modern'] {
+  --layout-content-max-width: 90rem;
+  --layout-content-padding-x: clamp(1.25rem, 3vw, 3rem);
+  --layout-content-padding-y: clamp(2rem, 3vw, 3rem);
+  --layout-section-gap: 3rem;
+  --layout-radius-sm: 1rem;
+  --layout-radius-md: 1.25rem;
+  --layout-radius-lg: 1.75rem;
+  --layout-card-shadow: 0 8px 24px rgb(15 23 42 / 0.08);
+  --layout-header-padding-y: 1rem;
+}
+
+[data-layout='compact'] {
+  --layout-content-max-width: 64rem;
+  --layout-content-padding-x: clamp(0.75rem, 1.5vw, 1.5rem);
+  --layout-content-padding-y: clamp(1rem, 2vw, 1.5rem);
+  --layout-section-gap: 1.5rem;
+  --layout-radius-sm: 0.5rem;
+  --layout-radius-md: 0.75rem;
+  --layout-radius-lg: 1rem;
+  --layout-card-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+  --layout-header-padding-y: 0.5rem;
+}
+
+[data-layout='modern'] {
+  --color-header-bg: var(--color-primary);
+  --color-header-text: #ffffff;
+  --color-header-border: color-mix(in srgb, var(--color-primary) 80%, black);
+}
+
+.app-shell {
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+}
+
+.app-content {
+  max-width: var(--layout-content-max-width);
+  padding-inline: var(--layout-content-padding-x);
+  padding-block: var(--layout-content-padding-y);
+}
+
+.app-header {
+  background-color: var(--color-header-bg);
+  color: var(--color-header-text);
+  border-bottom: 1px solid var(--color-header-border);
+  padding-block: var(--layout-header-padding-y);
+}
+
+.app-header-inner {
+  max-width: var(--layout-content-max-width);
+}
+
+.app-footer {
+  border-top: 1px solid var(--color-header-border);
+  background-color: var(--color-surface);
+}
+
+.app-footer-inner {
+  max-width: var(--layout-content-max-width);
+}
+
+.app-card {
+  border-radius: var(--layout-radius-md);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  box-shadow: var(--layout-card-shadow);
+}
+
+.app-page-banner {
+  border-radius: var(--layout-radius-md);
+  background: linear-gradient(
+    to bottom right,
+    var(--color-banner-from),
+    var(--color-banner-via),
+    var(--color-banner-to)
+  );
+}
+
+.app-section-gap > * + * {
+  margin-top: var(--layout-section-gap);
+}
+
+[data-layout='modern'] .app-nav-link {
+  color: color-mix(in srgb, var(--color-header-text) 85%, transparent);
+}
+
+[data-layout='modern'] .app-nav-link:hover,
+[data-layout='modern'] .app-nav-link.is-active {
+  background-color: color-mix(in srgb, var(--color-header-text) 12%, transparent);
+  color: var(--color-header-text);
+}
+
+[data-layout='modern'] .app-header-search-input {
+  border-color: color-mix(in srgb, var(--color-header-text) 25%, transparent);
+  background-color: color-mix(in srgb, var(--color-header-text) 10%, transparent);
+  color: var(--color-header-text);
+}
+
+[data-layout='modern'] .app-header-search-input::placeholder {
+  color: color-mix(in srgb, var(--color-header-text) 65%, transparent);
+}
+
+[data-layout='modern'] .app-header-icon-button {
+  color: var(--color-header-text);
+}
+
+[data-layout='modern'] .app-header-icon-button:hover {
+  background-color: color-mix(in srgb, var(--color-header-text) 12%, transparent);
+}

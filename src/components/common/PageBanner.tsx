@@ -10,8 +10,7 @@ export function PageBanner({ title, subtitle, className }: PageBannerProps) {
   return (
     <section
       className={classNames(
-        'relative w-full min-w-0 overflow-hidden rounded-xl px-4 py-8 sm:rounded-2xl sm:px-8 sm:py-12 md:px-10 md:py-14',
-        'bg-gradient-to-br from-primary/90 via-primary to-secondary/70',
+        'app-page-banner relative w-full min-w-0 overflow-hidden px-4 py-8 sm:px-8 sm:py-12 md:px-10 md:py-14',
         className,
       )}
       aria-labelledby="page-banner-title"
