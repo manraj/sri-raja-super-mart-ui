@@ -7,7 +7,8 @@ export const ENV = {
   appEnv: import.meta.env.VITE_APP_ENV ?? 'development',
   /**
    * Orchestration public API base (cookie session).
-   * Prefer `/app-api` so browser calls stay same-origin (no CORS).
+   * Development: http://localhost:8500/app-api (see .env.development).
+   * Production: /app-api on the current host (see .env.production).
    */
   appApiBaseUrl: typeof __APP_API_BASE_URL__ !== 'undefined' ? __APP_API_BASE_URL__ : '/app-api',
   isProduction: import.meta.env.PROD,
