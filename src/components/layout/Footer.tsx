@@ -1,5 +1,4 @@
 import { APP_NAME } from '../../constants'
-import { ThemeSwitcher } from '../../platform/theme/ThemeSwitcher'
 import { Logo } from './Logo'
 
 export function Footer() {
@@ -15,7 +14,6 @@ export function Footer() {
               Fresh products, great value — shop online with Sri Raja Supermart.
             </p>
           </div>
-          <ThemeSwitcher />
         </div>
       </div>
       <div className="border-t border-line bg-background">

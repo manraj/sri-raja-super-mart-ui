@@ -50,6 +50,26 @@ export const PAGE_SEO = {
     description: 'The page you requested could not be found.',
     keywords: 'Sri Raja Super Mart, supermarket, grocery, offers, retail',
   },
+  adminProducts: {
+    title: 'Admin Products — Sri Raja Super Mart',
+    description: 'Manage ecommerce products in the admin catalog.',
+    keywords: 'Sri Raja Super Mart, admin, products, ecommerce',
+  },
+  adminProductNew: {
+    title: 'Add Product — Sri Raja Super Mart Admin',
+    description: 'Create a new product in the admin catalog.',
+    keywords: 'Sri Raja Super Mart, admin, add product',
+  },
+  adminProductEdit: {
+    title: 'Edit Product — Sri Raja Super Mart Admin',
+    description: 'Update product details in the admin catalog.',
+    keywords: 'Sri Raja Super Mart, admin, edit product',
+  },
+  adminProductPreview: {
+    title: 'Product Preview — Sri Raja Super Mart Admin',
+    description: 'Preview how a product appears to customers.',
+    keywords: 'Sri Raja Super Mart, admin, product preview',
+  },
 } as const
 
 export type PageSeoKey = keyof typeof PAGE_SEO

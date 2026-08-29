@@ -2,6 +2,7 @@ import { lazy } from 'react'
 import { createBrowserRouter, type RouteObject } from 'react-router-dom'
 import { AppLayout } from '../components/layout'
 import { ROUTES } from '../constants'
+import { adminRoutes } from './adminRoutes'
 
 const HomePage = lazy(() =>
   import('../pages/HomePage').then((m) => ({ default: m.HomePage })),
@@ -51,6 +52,7 @@ export const appRoutes: RouteObject[] = [
       { path: '*', element: <NotFoundPage /> },
     ],
   },
+  ...adminRoutes,
 ]
 
 export const router = createBrowserRouter(appRoutes)

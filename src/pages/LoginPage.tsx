@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { LoginForm } from '../components/auth/LoginForm'
 import { RegisterForm } from '../components/auth/RegisterForm'
 import { CardContainer, PageBanner, PageSeo } from '../components/common'
@@ -8,11 +8,14 @@ import { useAuth } from '../features/auth/AuthContext'
 
 export function LoginPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const returnTo =
+    (location.state as { from?: string } | null)?.from ?? ROUTES.PRODUCTS
   const { user } = useAuth()
   const [mode, setMode] = useState<'register' | 'login'>('register')
 
-  const goToProducts = () => {
-    window.setTimeout(() => navigate(ROUTES.PRODUCTS), 1000)
+  const goAfterLogin = () => {
+    window.setTimeout(() => navigate(returnTo), 1000)
   }
 
   if (user) {
@@ -37,12 +40,10 @@ export function LoginPage() {
       <CardContainer className="mx-auto mt-8 max-w-md">
         {mode === 'register' ? (
           <RegisterForm
-            onRegistered={() => {
-              goToProducts()
-            }}
+            onRegistered={goAfterLogin}
           />
         ) : (
-          <LoginForm onSuccess={goToProducts} />
+          <LoginForm onSuccess={goAfterLogin} />
         )}
         <p className="mt-6 text-center text-sm text-text-secondary">
           {mode === 'register' ? (

@@ -1,0 +1,16 @@
+---
+description: Deliver features incrementally — plan first, one testable slice per turn unless user asks for all at once
+alwaysApply: true
+---
+
+# Incremental delivery
+
+When the user shares requirements or asks for a new feature:
+
+1. **Plan first** — produce slices with test steps; do not bulk-implement unless they say `implement all`.
+2. **One slice per turn** — after each slice, stop with how to run and verify (`npm run dev`, URL, expected behavior).
+3. **Wait for confirmation** — continue only after phrases like `Proceed with Slice N` or `looks good, next slice`.
+4. **Minimize scope** — smallest diff that completes the current slice; no drive-by refactors.
+5. **Use the skill** — follow `.cursor/skills/requirements-to-implementation/SKILL.md` for plan format and slice sizing.
+
+If requirements are attached or referenced, read them before planning.
