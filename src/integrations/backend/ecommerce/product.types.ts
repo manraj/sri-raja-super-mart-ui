@@ -1,5 +1,4 @@
 export type ProductStatus = 'DRAFT' | 'ACTIVE' | 'INACTIVE'
-export type StockStatus = 'IN_STOCK' | 'OUT_OF_STOCK'
 
 export interface CategorySummary {
   id: string
@@ -21,41 +20,42 @@ export interface ProductImage {
   primary: boolean
 }
 
+/** Tenant catalog product. Price and stock are store-level and arrive with store pricing / inventory. */
 export interface AdminProduct {
   id: string
+  tenantId: string
   name: string
   slug: string | null
-  sku: string | null
+  brand: string | null
   shortDescription: string | null
   description: string | null
   category: CategorySummary | null
-  regularPrice: number | null
-  salePrice: number | null
   status: ProductStatus
-  trackInventory: boolean
-  stockQuantity: number
-  stockStatus: StockStatus
   primaryImageUrl: string | null
   galleryImages: ProductImage[]
+  originOrganizationId: string | null
+  originStoreId: string | null
+  canEdit: boolean
   createdBy: string
   createdDate: string
   updatedBy: string | null
   updatedDate: string | null
+  version: number
 }
 
 export interface AdminProductListItem {
   id: string
+  tenantId: string
   name: string
   slug: string | null
-  sku: string | null
+  brand: string | null
+  categoryId: string | null
   categoryName: string | null
-  regularPrice: number | null
-  salePrice: number | null
   status: ProductStatus
-  stockStatus: StockStatus
-  stockQuantity: number | null
-  trackInventory: boolean
   primaryImageUrl: string | null
+  itemCount: number
+  originStoreId: string | null
+  canEdit: boolean
   updatedDate: string | null
 }
 
@@ -70,14 +70,10 @@ export interface ProductPage {
 export interface SaveProductPayload {
   name: string
   slug?: string
-  sku?: string
+  brand?: string
   shortDescription?: string
   description?: string
   categoryId?: string
-  regularPrice?: number
-  salePrice?: number
-  trackInventory?: boolean
-  stockQuantity?: number
   primaryImageUrl?: string
   galleryImages?: ProductImage[]
   activate?: boolean
@@ -86,7 +82,7 @@ export interface SaveProductPayload {
 export interface ProductListQuery {
   page?: number
   size?: number
-  sort?: 'name' | 'createdDate' | 'updatedDate' | 'price'
+  sort?: 'name' | 'createdDate' | 'updatedDate'
   direction?: 'asc' | 'desc'
   search?: string
   status?: ProductStatus | ''

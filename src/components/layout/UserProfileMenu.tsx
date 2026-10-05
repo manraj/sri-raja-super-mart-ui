@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { ROUTES } from '../../constants'
+import { useOptionalAccessScopeSwitcher } from '../../features/accessScope/AccessScopeSwitcherContext'
+import { hasAdminRole } from '../../features/accessScope/accessScopeUtils'
 import { useAuth } from '../../features/auth/AuthContext'
 import { ThemeSwitcher } from '../../platform/theme/ThemeSwitcher'
 import { classNames } from '../../utils/classNames'
@@ -46,6 +48,7 @@ type UserProfileMenuProps = {
 
 export function UserProfileMenu({ className }: UserProfileMenuProps) {
   const { user, logout } = useAuth()
+  const scopeSwitcher = useOptionalAccessScopeSwitcher()
   const [open, setOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
@@ -104,6 +107,20 @@ export function UserProfileMenu({ className }: UserProfileMenuProps) {
                 <p className="mt-0.5 truncate text-xs text-text-secondary">{user.email}</p>
               )}
             </div>
+          )}
+
+          {scopeSwitcher && hasAdminRole(user) && (
+            <button
+              type="button"
+              role="menuitem"
+              className="block w-full px-4 py-2.5 text-left text-sm font-medium text-text-primary transition-colors hover:bg-soft-green/60"
+              onClick={() => {
+                setOpen(false)
+                scopeSwitcher.openSwitcher()
+              }}
+            >
+              Switch access level
+            </button>
           )}
 
           {user && (

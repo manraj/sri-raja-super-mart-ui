@@ -1,9 +1,11 @@
 import { backendRequest } from '../http/apiClient'
 import type {
+  AccessScopeOptions,
   AuthActionResponse,
   AuthSession,
   SignInPayload,
   SignUpPayload,
+  SwitchScopePayload,
 } from './auth.types'
 
 /**
@@ -12,6 +14,18 @@ import type {
  */
 export async function getSession(): Promise<AuthSession> {
   return backendRequest<AuthSession>('/auth/session')
+}
+
+export async function getAccessScopes(): Promise<AccessScopeOptions> {
+  return backendRequest<AccessScopeOptions>('/auth/scopes')
+}
+
+/** Reissues the session cookie for the new level and returns the refreshed session. */
+export async function switchAccessScope(payload: SwitchScopePayload): Promise<AuthSession> {
+  return backendRequest<AuthSession>('/auth/scope', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
 }
 
 export async function signIn(payload: SignInPayload): Promise<AuthActionResponse> {

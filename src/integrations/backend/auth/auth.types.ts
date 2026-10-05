@@ -3,17 +3,46 @@
  * (`/app-api/auth/*`). Keep aligned with academic-ui / AuthPublicController.
  */
 
+import type { AccessScope, AccessScopeLevel } from '../../../types/user'
+
 export interface AuthUserSummary {
+  scopeLevel?: AccessScopeLevel
   userId: string
   username: string
   email: string
   displayName: string
+  roles?: string[]
+  permissions?: string[]
+  tenantId?: string | null
+  organizationId?: string | null
+  organizationIds?: string[]
+  organizationUnitId?: string | null
+  organizationUnitIds?: string[]
 }
 
 export interface AuthSession {
   authenticated: boolean
   user?: AuthUserSummary
+  scope?: AccessScope | null
   onboardingRequired?: boolean
+}
+
+/** A level the user holds roles at. Levels below it can be entered too (listed from the organization API). */
+export interface AccessScopeEntry {
+  scope: AccessScope
+  roles: string[]
+}
+
+export interface AccessScopeOptions {
+  active: AccessScope
+  entries: AccessScopeEntry[]
+}
+
+/** Send only the lowest id; the backend fills in the parents. All empty means platform. */
+export interface SwitchScopePayload {
+  tenantId?: string | null
+  organizationId?: string | null
+  organizationUnitId?: string | null
 }
 
 export interface SignInPayload {

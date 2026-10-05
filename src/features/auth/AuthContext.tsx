@@ -13,9 +13,11 @@ import {
   signIn,
   signOut,
   signUp,
+  switchAccessScope,
   type AuthUserSummary,
+  type SwitchScopePayload,
 } from '../../integrations/backend'
-import type { AuthUser } from '../../types/user'
+import type { AccessScope, AuthUser } from '../../types/user'
 import { clearAuthSession, loadAuthSession, saveAuthSession } from './authStorage'
 
 type AuthContextValue = {
@@ -31,39 +33,59 @@ type AuthContextValue = {
   login: (usernameOrEmail: string, password: string) => Promise<string | null>
   logout: () => Promise<void>
   refreshSession: () => Promise<void>
+  /** Moves the session to another access level; returns an error message or null. */
+  switchScope: (target: SwitchScopePayload) => Promise<string | null>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-function toAuthUser(summary: AuthUserSummary): AuthUser {
+function toAuthUser(summary: AuthUserSummary, scope: AccessScope | null | undefined): AuthUser {
   return {
     userId: summary.userId,
     username: summary.username,
     email: summary.email,
     displayName: summary.displayName || summary.username,
+    roles: summary.roles ?? [],
+    permissions: summary.permissions ?? [],
+    tenantId: summary.tenantId ?? null,
+    organizationId: summary.organizationId ?? null,
+    organizationIds: summary.organizationIds ?? [],
+    organizationUnitId: summary.organizationUnitId ?? null,
+    organizationUnitIds: summary.organizationUnitIds ?? [],
+    scope: scope ?? null,
   }
+}
+
+function switchScopeErrorMessage(error: unknown): string {
+  if (!(error instanceof BackendApiError)) return 'Unable to switch level. Please try again.'
+  if (error.status === 403) return 'You have no role at that level.'
+  if (error.status === 401) return 'Your session has expired. Sign in again.'
+  return error.message
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(() => loadAuthSession())
   const [isLoading, setIsLoading] = useState(true)
 
-  const applySessionUser = useCallback((summary: AuthUserSummary | undefined) => {
-    if (!summary) {
-      clearAuthSession()
-      setUser(null)
-      return
-    }
-    const next = toAuthUser(summary)
-    saveAuthSession(next)
-    setUser(next)
-  }, [])
+  const applySessionUser = useCallback(
+    (summary: AuthUserSummary | undefined, scope?: AccessScope | null) => {
+      if (!summary) {
+        clearAuthSession()
+        setUser(null)
+        return
+      }
+      const next = toAuthUser(summary, scope)
+      saveAuthSession(next)
+      setUser(next)
+    },
+    [],
+  )
 
   const refreshSession = useCallback(async () => {
     try {
       const session = await getSession()
       if (session.authenticated && session.user) {
-        applySessionUser(session.user)
+        applySessionUser(session.user, session.scope)
       } else {
         applySessionUser(undefined)
       }
@@ -162,9 +184,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const switchScope = useCallback(
+    async (target: SwitchScopePayload) => {
+      try {
+        const session = await switchAccessScope(target)
+        if (!session.user) return 'Unable to switch level. Please try again.'
+        applySessionUser(session.user, session.scope)
+        return null
+      } catch (error) {
+        return switchScopeErrorMessage(error)
+      }
+    },
+    [applySessionUser],
+  )
+
   const value = useMemo(
-    () => ({ user, isLoading, register, login, logout, refreshSession }),
-    [user, isLoading, register, login, logout, refreshSession],
+    () => ({ user, isLoading, register, login, logout, refreshSession, switchScope }),
+    [user, isLoading, register, login, logout, refreshSession, switchScope],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

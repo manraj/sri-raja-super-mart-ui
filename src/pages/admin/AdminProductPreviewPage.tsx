@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ProductItemsTable } from '../../components/admin/products/ProductItemsTable'
 import { ProductStatusBadge } from '../../components/admin/products/ProductStatusBadge'
 import { CardContainer, PageSeo, PrimaryButton, StatusMessage } from '../../components/common'
 import { ADMIN_ROUTES } from '../../constants/admin'
+import { listProductItems } from '../../integrations/backend/ecommerce/itemApi'
+import type { AdminItem } from '../../integrations/backend/ecommerce/item.types'
 import {
   activateProduct,
   deactivateProduct,
@@ -10,12 +13,13 @@ import {
 } from '../../integrations/backend/ecommerce/productApi'
 import type { AdminProduct } from '../../integrations/backend/ecommerce/product.types'
 import { BackendApiError } from '../../integrations/backend'
-import { formatInr } from '../../utils/currency'
 
 export function AdminProductPreviewPage() {
   const { productId } = useParams()
   const navigate = useNavigate()
   const [product, setProduct] = useState<AdminProduct | null>(null)
+  const [items, setItems] = useState<AdminItem[] | null>(null)
+  const [itemsError, setItemsError] = useState('')
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
@@ -24,6 +28,9 @@ export function AdminProductPreviewPage() {
     void getAdminProduct(productId)
       .then(setProduct)
       .catch((err) => setError(err instanceof BackendApiError ? err.message : 'Unable to load preview.'))
+    void listProductItems(productId)
+      .then(setItems)
+      .catch(() => setItemsError('Unable to load items.'))
   }, [productId])
 
   const handleStatus = async (action: 'activate' | 'deactivate') => {
@@ -44,8 +51,6 @@ export function AdminProductPreviewPage() {
   if (error) return <StatusMessage message={error} type="error" />
   if (!product) return <p className="text-sm text-text-secondary">Loading preview…</p>
 
-  const displayPrice = product.salePrice ?? product.regularPrice
-
   return (
     <>
       <PageSeo page="adminProductPreview" />
@@ -57,7 +62,10 @@ export function AdminProductPreviewPage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <PrimaryButton label="Edit Product" onClick={() => navigate(ADMIN_ROUTES.productEdit(product.id))} />
+          <PrimaryButton
+            label={product.canEdit ? 'Edit Product' : 'View details'}
+            onClick={() => navigate(ADMIN_ROUTES.productEdit(product.id))}
+          />
           <PrimaryButton label="Back to List" variant="secondary" onClick={() => navigate(ADMIN_ROUTES.PRODUCTS)} />
         </div>
       </div>
@@ -85,16 +93,10 @@ export function AdminProductPreviewPage() {
           {product.shortDescription && (
             <p className="mt-2 text-text-secondary">{product.shortDescription}</p>
           )}
-          <p className="mt-4 text-2xl font-semibold text-primary">
-            {displayPrice != null ? formatInr(displayPrice) : '—'}
-          </p>
-          {product.salePrice != null && product.regularPrice != null && (
-            <p className="text-sm text-text-secondary line-through">{formatInr(product.regularPrice)}</p>
-          )}
+          <p className="mt-4 text-sm text-text-secondary">Price: set in store pricing</p>
           <dl className="mt-6 space-y-2 text-sm">
-            <div><dt className="font-medium text-text-primary">SKU</dt><dd>{product.sku ?? '—'}</dd></div>
+            <div><dt className="font-medium text-text-primary">Brand</dt><dd>{product.brand ?? '—'}</dd></div>
             <div><dt className="font-medium text-text-primary">Category</dt><dd>{product.category?.name ?? '—'}</dd></div>
-            <div><dt className="font-medium text-text-primary">Stock</dt><dd>{product.trackInventory ? product.stockQuantity : 'Not tracked'}</dd></div>
             <div><dt className="font-medium text-text-primary">Created</dt><dd>{new Date(product.createdDate).toLocaleString()}</dd></div>
             <div><dt className="font-medium text-text-primary">Updated</dt><dd>{product.updatedDate ? new Date(product.updatedDate).toLocaleString() : '—'}</dd></div>
           </dl>
@@ -107,12 +109,31 @@ export function AdminProductPreviewPage() {
         </CardContainer>
       </div>
 
+      <CardContainer className="mt-6">
+        <h2 className="mb-2 text-lg font-semibold text-text-primary">Items (SKUs)</h2>
+        <StatusMessage message={itemsError} type="error" />
+        {!items && !itemsError && <p className="text-sm text-text-secondary">Loading items…</p>}
+        {items && items.length === 0 && (
+          <p className="text-sm text-text-secondary">No items yet. Add at least one item before activating.</p>
+        )}
+        {items && items.length > 0 && <ProductItemsTable items={items} />}
+      </CardContainer>
+
       <div className="mt-6 flex gap-3">
         {product.status !== 'ACTIVE' && (
-          <PrimaryButton label="Activate Product" onClick={() => void handleStatus('activate')} />
+          <PrimaryButton
+            label="Activate Product"
+            disabled={!product.canEdit}
+            onClick={() => void handleStatus('activate')}
+          />
         )}
         {product.status === 'ACTIVE' && (
-          <PrimaryButton label="Deactivate Product" variant="secondary" onClick={() => void handleStatus('deactivate')} />
+          <PrimaryButton
+            label="Deactivate Product"
+            variant="secondary"
+            disabled={!product.canEdit}
+            onClick={() => void handleStatus('deactivate')}
+          />
         )}
         <Link to={ADMIN_ROUTES.PRODUCTS} className="inline-flex items-center text-sm font-medium text-primary hover:underline">
           Return to Product List

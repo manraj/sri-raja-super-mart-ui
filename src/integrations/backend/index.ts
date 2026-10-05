@@ -9,12 +9,15 @@
  */
 
 export { BackendApiError } from './http/apiClient'
-export { getSession, signIn, signOut, signUp } from './auth/authApi'
+export { getAccessScopes, getSession, signIn, signOut, signUp, switchAccessScope } from './auth/authApi'
 export type {
+  AccessScopeEntry,
+  AccessScopeOptions,
   ApiResponse,
   AuthActionResponse,
   AuthSession,
   AuthUserSummary,
   SignInPayload,
   SignUpPayload,
+  SwitchScopePayload,
 } from './auth/auth.types'

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ProductStatusBadge } from '../../components/admin/products/ProductStatusBadge'
 import { CardContainer, EmptyState, PageSeo, PrimaryButton, StatusMessage } from '../../components/common'
 import { ADMIN_ROUTES } from '../../constants/admin'
@@ -17,18 +17,36 @@ import type {
   ProductStatus,
 } from '../../integrations/backend/ecommerce/product.types'
 import { BackendApiError } from '../../integrations/backend'
-import { formatInr } from '../../utils/currency'
+import { useAuth } from '../../features/auth/AuthContext'
+import { PLATFORM_ROLES, canAccess } from '../../features/auth/accessControl'
 
 const PAGE_SIZES = [20, 50, 100] as const
+const OTHER_STORE_TOOLTIP = 'Created by another store'
+const statusButtonClass =
+  'text-primary hover:underline disabled:cursor-not-allowed disabled:text-text-secondary disabled:no-underline'
 
 export function AdminProductsPage() {
   const navigate = useNavigate()
-  const [query, setQuery] = useState<ProductListQuery>({
+  const [searchParams] = useSearchParams()
+  const { user } = useAuth()
+  const canCreate = canAccess(user, {
+    roles: [
+      PLATFORM_ROLES.SUPER_ADMIN,
+      PLATFORM_ROLES.TENANT_ADMIN,
+      PLATFORM_ROLES.ORG_ADMIN,
+      PLATFORM_ROLES.ORG_UNIT_ADMIN,
+      PLATFORM_ROLES.ECOM_ADMIN,
+      PLATFORM_ROLES.ECOM_MANAGER,
+    ],
+    permissions: ['ECOMMERCE_PRODUCT_ADMIN_CREATE'],
+  })
+  const [query, setQuery] = useState<ProductListQuery>(() => ({
     page: 0,
     size: 20,
     sort: 'updatedDate',
     direction: 'desc',
-  })
+    categoryId: searchParams.get('categoryId') ?? undefined,
+  }))
   const [data, setData] = useState<ProductPage | null>(null)
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
@@ -83,14 +101,16 @@ export function AdminProductsPage() {
           <h1 className="text-2xl font-bold text-text-primary">Products</h1>
           <p className="mt-1 text-sm text-text-secondary">Manage your ecommerce catalog.</p>
         </div>
-        <PrimaryButton label="Add Product" onClick={() => navigate(ADMIN_ROUTES.PRODUCT_NEW)} />
+        {canCreate && (
+          <PrimaryButton label="Add Product" onClick={() => navigate(ADMIN_ROUTES.PRODUCT_NEW)} />
+        )}
       </div>
 
       <CardContainer className="mb-6">
         <div className="grid gap-4 md:grid-cols-4">
           <input
             type="search"
-            placeholder="Search name or SKU"
+            placeholder="Search name, brand, SKU or barcode"
             value={query.search ?? ''}
             onChange={(e) => setQuery((prev) => ({ ...prev, search: e.target.value, page: 0 }))}
             className="rounded-lg border border-line px-3 py-2 text-sm md:col-span-2"
@@ -139,7 +159,6 @@ export function AdminProductsPage() {
             <option value="updatedDate">Updated date</option>
             <option value="createdDate">Created date</option>
             <option value="name">Name</option>
-            <option value="price">Price</option>
           </select>
           <select
             value={query.direction ?? 'desc'}
@@ -192,10 +211,9 @@ export function AdminProductsPage() {
               <thead>
                 <tr className="border-b border-line text-text-secondary">
                   <th className="px-2 py-3 font-semibold">Product</th>
-                  <th className="px-2 py-3 font-semibold">SKU</th>
+                  <th className="px-2 py-3 font-semibold">Brand</th>
                   <th className="px-2 py-3 font-semibold">Category</th>
-                  <th className="px-2 py-3 font-semibold">Price</th>
-                  <th className="px-2 py-3 font-semibold">Stock</th>
+                  <th className="px-2 py-3 font-semibold">Items</th>
                   <th className="px-2 py-3 font-semibold">Status</th>
                   <th className="px-2 py-3 font-semibold">Updated</th>
                   <th className="px-2 py-3 font-semibold">Actions</th>
@@ -220,14 +238,9 @@ export function AdminProductsPage() {
                         <span className="font-medium text-text-primary">{product.name}</span>
                       </div>
                     </td>
-                    <td className="px-2 py-3">{product.sku ?? '—'}</td>
+                    <td className="px-2 py-3">{product.brand ?? '—'}</td>
                     <td className="px-2 py-3">{product.categoryName ?? '—'}</td>
-                    <td className="px-2 py-3">
-                      {product.regularPrice != null ? formatInr(product.regularPrice) : '—'}
-                    </td>
-                    <td className="px-2 py-3">
-                      {product.trackInventory ? (product.stockQuantity ?? 0) : '—'}
-                    </td>
+                    <td className="px-2 py-3">{product.itemCount}</td>
                     <td className="px-2 py-3">
                       <ProductStatusBadge status={product.status} />
                     </td>
@@ -247,14 +260,17 @@ export function AdminProductsPage() {
                         <Link
                           to={ADMIN_ROUTES.productEdit(product.id)}
                           className="text-primary hover:underline"
+                          title={product.canEdit ? undefined : OTHER_STORE_TOOLTIP}
                         >
-                          Edit
+                          {product.canEdit ? 'Edit' : 'View'}
                         </Link>
                         {product.status !== 'ACTIVE' && (
                           <button
                             type="button"
                             onClick={() => void handleStatusAction(product, 'activate')}
-                            className="text-primary hover:underline"
+                            className={statusButtonClass}
+                            disabled={!product.canEdit}
+                            title={product.canEdit ? undefined : OTHER_STORE_TOOLTIP}
                           >
                             Activate
                           </button>
@@ -263,7 +279,9 @@ export function AdminProductsPage() {
                           <button
                             type="button"
                             onClick={() => void handleStatusAction(product, 'deactivate')}
-                            className="text-primary hover:underline"
+                            className={statusButtonClass}
+                            disabled={!product.canEdit}
+                            title={product.canEdit ? undefined : OTHER_STORE_TOOLTIP}
                           >
                             Deactivate
                           </button>

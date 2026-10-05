@@ -1,5 +1,6 @@
 import { lazy } from 'react'
 import { createBrowserRouter, type RouteObject } from 'react-router-dom'
+import { RouteErrorFallback } from '../components/common'
 import { AppLayout } from '../components/layout'
 import { ROUTES } from '../constants'
 import { adminRoutes } from './adminRoutes'
@@ -39,6 +40,7 @@ export const appRoutes: RouteObject[] = [
   {
     path: ROUTES.HOME,
     element: <AppLayout />,
+    errorElement: <RouteErrorFallback />,
     children: [
       { index: true, element: <HomePage /> },
       { path: ROUTES.ABOUT.slice(1), element: <AboutPage /> },

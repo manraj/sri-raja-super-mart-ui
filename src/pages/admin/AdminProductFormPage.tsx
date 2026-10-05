@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useBlocker, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { ProductItemsSection } from '../../components/admin/products/ProductItemsSection'
 import {
   CardContainer,
   FormField,
@@ -8,27 +9,28 @@ import {
   StatusMessage,
 } from '../../components/common'
 import { ADMIN_ROUTES } from '../../constants/admin'
-import { listAdminCategories } from '../../integrations/backend/ecommerce/categoryApi'
+import { buildProductCategoryOptions } from '../../features/catalog/categoryTree'
+import { getCategoryTree } from '../../integrations/backend/ecommerce/categoryApi'
+import type { CategoryTreeNode } from '../../integrations/backend/ecommerce/category.types'
+import type { AdminItem } from '../../integrations/backend/ecommerce/item.types'
 import {
   createProduct,
   getAdminProduct,
   updateProduct,
 } from '../../integrations/backend/ecommerce/productApi'
-import type { Category, ProductImage, SaveProductPayload } from '../../integrations/backend/ecommerce/product.types'
+import type { ProductImage, SaveProductPayload } from '../../integrations/backend/ecommerce/product.types'
 import { BackendApiError } from '../../integrations/backend'
 import { slugify } from '../../utils/slugify'
+
+const DRAFT_CREATED_NOTICE = 'Draft saved. Add the items (SKUs) below, then activate the product.'
 
 type FormState = {
   name: string
   slug: string
-  sku: string
+  brand: string
   shortDescription: string
   description: string
   categoryId: string
-  regularPrice: string
-  salePrice: string
-  trackInventory: boolean
-  stockQuantity: string
   primaryImageUrl: string
   galleryUrls: string
 }
@@ -36,14 +38,10 @@ type FormState = {
 const emptyForm: FormState = {
   name: '',
   slug: '',
-  sku: '',
+  brand: '',
   shortDescription: '',
   description: '',
   categoryId: '',
-  regularPrice: '',
-  salePrice: '',
-  trackInventory: false,
-  stockQuantity: '0',
   primaryImageUrl: '',
   galleryUrls: '',
 }
@@ -58,14 +56,10 @@ function toPayload(form: FormState, activate?: boolean): SaveProductPayload {
   return {
     name: form.name.trim(),
     slug: form.slug.trim() || slugify(form.name),
-    sku: form.sku.trim() || undefined,
+    brand: form.brand.trim() || undefined,
     shortDescription: form.shortDescription.trim() || undefined,
     description: form.description.trim() || undefined,
     categoryId: form.categoryId || undefined,
-    regularPrice: form.regularPrice ? Number(form.regularPrice) : undefined,
-    salePrice: form.salePrice ? Number(form.salePrice) : undefined,
-    trackInventory: form.trackInventory,
-    stockQuantity: form.stockQuantity ? Number(form.stockQuantity) : 0,
     primaryImageUrl: form.primaryImageUrl.trim() || undefined,
     galleryImages,
     activate,
@@ -76,14 +70,10 @@ function fromProduct(product: Awaited<ReturnType<typeof getAdminProduct>>): Form
   return {
     name: product.name,
     slug: product.slug ?? '',
-    sku: product.sku ?? '',
+    brand: product.brand ?? '',
     shortDescription: product.shortDescription ?? '',
     description: product.description ?? '',
     categoryId: product.category?.id ?? '',
-    regularPrice: product.regularPrice != null ? String(product.regularPrice) : '',
-    salePrice: product.salePrice != null ? String(product.salePrice) : '',
-    trackInventory: product.trackInventory,
-    stockQuantity: String(product.stockQuantity ?? 0),
     primaryImageUrl: product.primaryImageUrl ?? '',
     galleryUrls: product.galleryImages.map((image) => image.url).join('\n'),
   }
@@ -93,23 +83,37 @@ export function AdminProductFormPage() {
   const { productId } = useParams()
   const isEdit = Boolean(productId)
   const navigate = useNavigate()
+  const location = useLocation()
   const [form, setForm] = useState<FormState>(emptyForm)
   const [initialForm, setInitialForm] = useState<FormState>(emptyForm)
-  const [categories, setCategories] = useState<Category[]>([])
+  const [categoryTree, setCategoryTree] = useState<CategoryTreeNode[]>([])
+  const [items, setItems] = useState<AdminItem[]>([])
   const [loading, setLoading] = useState(isEdit)
+  const [canEdit, setCanEdit] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
+  const [success, setSuccess] = useState(() => (location.state as { notice?: string } | null)?.notice ?? '')
+  // Set right before a navigation that is already confirmed or saved, so the blocker does not prompt again.
+  const skipUnsavedPromptRef = useRef(false)
 
   const isDirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(initialForm), [form, initialForm])
+  const categoryOptions = useMemo(
+    () => buildProductCategoryOptions(categoryTree, initialForm.categoryId),
+    [categoryTree, initialForm.categoryId],
+  )
+  const hasActiveItem = items.some((item) => item.status === 'ACTIVE')
 
   useBlocker(({ currentLocation, nextLocation }) => {
+    if (skipUnsavedPromptRef.current) {
+      skipUnsavedPromptRef.current = false
+      return false
+    }
     if (!isDirty || currentLocation.pathname === nextLocation.pathname) return false
     return !window.confirm('You have unsaved changes. Leave this page?')
   })
 
   useEffect(() => {
-    void listAdminCategories().then(setCategories).catch(() => setCategories([]))
+    void getCategoryTree().then(setCategoryTree).catch(() => setCategoryTree([]))
   }, [])
 
   useEffect(() => {
@@ -120,6 +124,7 @@ export function AdminProductFormPage() {
         const next = fromProduct(product)
         setForm(next)
         setInitialForm(next)
+        setCanEdit(product.canEdit)
       })
       .catch((err) => {
         setError(err instanceof BackendApiError ? err.message : 'Unable to load product.')
@@ -148,8 +153,9 @@ export function AdminProductFormPage() {
         setSuccess(activate ? 'Product saved and activated.' : 'Product updated.')
       } else {
         const created = await createProduct(payload)
-        setSuccess(activate ? 'Product created and activated.' : 'Draft saved.')
-        navigate(ADMIN_ROUTES.productEdit(created.id), { replace: true })
+        setSuccess(DRAFT_CREATED_NOTICE)
+        skipUnsavedPromptRef.current = true
+        navigate(ADMIN_ROUTES.productEdit(created.id), { replace: true, state: { notice: DRAFT_CREATED_NOTICE } })
       }
       setInitialForm(form)
     } catch (err) {
@@ -174,13 +180,19 @@ export function AdminProductFormPage() {
 
       <StatusMessage message={error} type="error" />
       <StatusMessage message={success} type="success" />
+      {!canEdit && (
+        <StatusMessage
+          message="This product was created by another store. You can view it but not change it."
+          type="error"
+        />
+      )}
 
       <div className="space-y-6">
         <CardContainer>
           <h2 className="mb-4 text-lg font-semibold text-text-primary">Basic information</h2>
           <FormField id="name" label="Product name" value={form.name} onChange={(e) => updateField('name', e.target.value)} required />
           <FormField id="slug" label="Slug" value={form.slug} onChange={(e) => updateField('slug', e.target.value)} />
-          <FormField id="sku" label="SKU" value={form.sku} onChange={(e) => updateField('sku', e.target.value)} />
+          <FormField id="brand" label="Brand" value={form.brand} onChange={(e) => updateField('brand', e.target.value)} />
           <FormField id="shortDescription" label="Short description" value={form.shortDescription} onChange={(e) => updateField('shortDescription', e.target.value)} />
           <label htmlFor="description" className="mb-1.5 block text-sm font-medium text-text-primary">Description</label>
           <textarea
@@ -202,16 +214,12 @@ export function AdminProductFormPage() {
             className="mb-4 w-full rounded-lg border border-line px-3 py-2.5 text-sm"
           >
             <option value="">Select category</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>{cat.name}</option>
+            {categoryOptions.map((option) => (
+              <option key={option.id} value={option.id} disabled={option.disabled}>
+                {option.label}
+              </option>
             ))}
           </select>
-        </CardContainer>
-
-        <CardContainer>
-          <h2 className="mb-4 text-lg font-semibold text-text-primary">Pricing</h2>
-          <FormField id="regularPrice" label="Regular price" type="number" min="0" step="0.01" value={form.regularPrice} onChange={(e) => updateField('regularPrice', e.target.value)} />
-          <FormField id="salePrice" label="Sale price" type="number" min="0" step="0.01" value={form.salePrice} onChange={(e) => updateField('salePrice', e.target.value)} />
         </CardContainer>
 
         <CardContainer>
@@ -227,26 +235,36 @@ export function AdminProductFormPage() {
           />
         </CardContainer>
 
-        <CardContainer>
-          <h2 className="mb-4 text-lg font-semibold text-text-primary">Inventory</h2>
-          <label className="mb-4 flex items-center gap-2 text-sm text-text-primary">
-            <input type="checkbox" checked={form.trackInventory} onChange={(e) => updateField('trackInventory', e.target.checked)} />
-            Track inventory
-          </label>
-          {form.trackInventory && (
-            <FormField id="stockQuantity" label="Stock quantity" type="number" min="0" value={form.stockQuantity} onChange={(e) => updateField('stockQuantity', e.target.value)} />
-          )}
-        </CardContainer>
+        {productId ? (
+          <ProductItemsSection productId={productId} canEditProduct={canEdit} onItemsChange={setItems} />
+        ) : (
+          <CardContainer>
+            <h2 className="text-lg font-semibold text-text-primary">Items (SKUs)</h2>
+            <p className="mt-1 text-sm text-text-secondary">
+              Save the draft first, then add the product&apos;s items here.
+            </p>
+          </CardContainer>
+        )}
       </div>
 
-      <div className="mt-8 flex flex-wrap gap-3">
-        <PrimaryButton label="Save Draft" disabled={saving} onClick={() => void save(false)} />
-        <PrimaryButton label="Save & Activate" disabled={saving} onClick={() => void save(true)} />
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        <PrimaryButton label="Save Draft" disabled={saving || !canEdit} onClick={() => void save(false)} />
+        {isEdit && (
+          <PrimaryButton
+            label="Save & Activate"
+            disabled={saving || !canEdit || !hasActiveItem}
+            onClick={() => void save(true)}
+          />
+        )}
+        {isEdit && canEdit && !hasActiveItem && (
+          <p className="text-sm text-text-secondary">Add an active item to activate the product.</p>
+        )}
         <PrimaryButton
           label="Cancel"
           variant="secondary"
           onClick={() => {
             if (!isDirty || window.confirm('You have unsaved changes. Leave this page?')) {
+              skipUnsavedPromptRef.current = true
               navigate(ADMIN_ROUTES.PRODUCTS)
             }
           }}

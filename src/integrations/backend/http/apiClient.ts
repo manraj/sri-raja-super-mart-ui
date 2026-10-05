@@ -3,11 +3,14 @@ import type { ApiResponse } from '../auth/auth.types'
 
 export class BackendApiError extends Error {
   readonly status: number
+  /** Business error code from the backend `ErrorResponse.code` (e.g. `CATEGORY_NAME_EXISTS`). */
+  readonly code?: string
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code?: string) {
     super(message)
     this.name = 'BackendApiError'
     this.status = status
+    this.code = code
   }
 }
 
@@ -17,14 +20,14 @@ async function parseResponse<T>(response: Response): Promise<T> {
     throw new BackendApiError('Unexpected server response.', response.status)
   }
 
-  const payload = (await response.json()) as ApiResponse<T> & { message?: string }
+  const payload = (await response.json()) as ApiResponse<T> & { message?: string; code?: string }
 
   if (response.status === 401) {
-    throw new BackendApiError(payload.message ?? 'Authentication required.', 401)
+    throw new BackendApiError(payload.message ?? 'Authentication required.', 401, payload.code)
   }
 
   if (!response.ok || payload.success === false) {
-    throw new BackendApiError(payload.message ?? 'Request failed.', response.status)
+    throw new BackendApiError(payload.message ?? 'Request failed.', response.status, payload.code)
   }
 
   return payload.data
