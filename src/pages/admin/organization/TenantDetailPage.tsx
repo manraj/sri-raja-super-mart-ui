@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AdminPageHeader } from '../../../components/admin/organization/AdminPageHeader'
 import { EntityStatusBadge } from '../../../components/admin/organization/EntityStatusBadge'
+import { TenantApplicationsPanel } from '../../../components/admin/organization/TenantApplicationsPanel'
 import {
   CardContainer,
   PageSeo,
@@ -9,9 +10,10 @@ import {
   StatusMessage,
 } from '../../../components/common'
 import { ADMIN_ROUTES } from '../../../constants/admin'
+import { useAuth } from '../../../features/auth/AuthContext'
+import { canManageApplications } from '../../../features/organization/applicationAccess'
 import {
   getTenant,
-  listApplicationsByTenant,
   listLocations,
   listOrganizationMembers,
   listOrganizationsByTenant,
@@ -25,11 +27,11 @@ export function TenantDetailPage() {
   const { tenantId } = useParams()
   const navigate = useNavigate()
   const [tenant, setTenant] = useState<Tenant | null>(null)
+  const { user } = useAuth()
   const [counts, setCounts] = useState({
     organizations: 0,
     members: 0,
     locations: 0,
-    apps: 0,
   })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -42,15 +44,13 @@ export function TenantDetailPage() {
       listOrganizationsByTenant(tenantId),
       listOrganizationMembers({ tenantId, page: 0, size: 1 }),
       listLocations({ tenantId, page: 0, size: 1 }),
-      listApplicationsByTenant(tenantId),
     ])
-      .then(([t, orgs, members, locations, apps]) => {
+      .then(([t, orgs, members, locations]) => {
         setTenant(t)
         setCounts({
           organizations: orgs.length,
           members: members.totalElements,
           locations: locations.totalElements,
-          apps: apps.filter((a) => a.status === 'ENABLED').length,
         })
       })
       .catch((err) => {
@@ -86,11 +86,6 @@ export function TenantDetailPage() {
                 label="Add Organization"
                 variant="secondary"
                 onClick={() => navigate(ADMIN_ROUTES.ORGANIZATION_NEW)}
-              />
-              <PrimaryButton
-                label="Manage Applications"
-                variant="secondary"
-                onClick={() => navigate(ADMIN_ROUTES.APPLICATIONS)}
               />
             </>
           ) : undefined
@@ -134,12 +129,11 @@ export function TenantDetailPage() {
             </dl>
           </CardContainer>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-3">
             {[
               { label: 'Organizations', value: counts.organizations },
               { label: 'Members', value: counts.members },
               { label: 'Locations', value: counts.locations },
-              { label: 'Enabled Applications', value: counts.apps },
             ].map((card) => (
               <CardContainer key={card.label}>
                 <p className="text-xs font-semibold uppercase text-text-secondary">{card.label}</p>
@@ -147,6 +141,11 @@ export function TenantDetailPage() {
               </CardContainer>
             ))}
           </div>
+
+          <section className="mt-8">
+            <h2 className="mb-4 text-lg font-semibold text-text-primary">Applications</h2>
+            <TenantApplicationsPanel tenantId={tenant.id} canManage={canManageApplications(user)} />
+          </section>
         </>
       )}
     </>

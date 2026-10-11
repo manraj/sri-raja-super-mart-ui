@@ -6,6 +6,7 @@ const toneByStatus: Record<string, string> = {
   INACTIVE: 'bg-orange-100 text-orange-800',
   DISABLED: 'bg-orange-100 text-orange-800',
   SUSPENDED: 'bg-red-100 text-red-800',
+  LOCKED: 'bg-red-100 text-red-800',
   INVITED: 'bg-slate-100 text-slate-700',
   DRAFT: 'bg-slate-100 text-slate-700',
   OPEN: 'bg-soft-green text-primary',

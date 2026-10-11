@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { canAccess, isStoreScopedUser } from '../auth/accessControl'
+import { hasApplication } from '../organization/applicationAccess'
 import { BackendApiError } from '../../integrations/backend'
 import { getCurrentOnlineStore, listOnlineStores } from '../../integrations/backend/ecommerce/storeApi'
 import type { OnlineStore } from '../../integrations/backend/ecommerce/store.types'
@@ -39,7 +40,8 @@ export function AdminStoreProvider({ children }: { children: ReactNode }) {
   const userId = user?.userId ?? null
   const activeStoreId = user?.organizationUnitId ?? null
   const isLocked = isStoreScopedUser(user)
-  const canViewStores = canAccess(user, { permissions: ['ECOMMERCE_STORE_ADMIN_VIEW'] })
+  const canViewStores =
+    hasApplication(user, 'ECOMMERCE') && canAccess(user, { permissions: ['ECOMMERCE_STORE_ADMIN_VIEW'] })
   const [stores, setStores] = useState<OnlineStore[]>([])
   const [currentStore, setCurrentStore] = useState<OnlineStore | null>(null)
   const [loading, setLoading] = useState(true)

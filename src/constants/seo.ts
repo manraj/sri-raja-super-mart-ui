@@ -145,6 +145,11 @@ export const PAGE_SEO = {
     description: 'View organization unit details.',
     keywords: 'Sri Raja Super Mart, admin, organization unit',
   },
+  adminUsers: {
+    title: 'Users — Sri Raja Super Mart Admin',
+    description: 'People with access at your current level and the roles they hold.',
+    keywords: 'Sri Raja Super Mart, admin, users, roles, access',
+  },
   adminMembers: {
     title: 'Members — Sri Raja Super Mart Admin',
     description: 'Manage staff and organization members.',

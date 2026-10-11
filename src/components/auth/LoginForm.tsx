@@ -2,11 +2,14 @@ import { useState } from 'react'
 import { FormField } from '../common/FormField'
 import { PrimaryButton } from '../common/PrimaryButton'
 import { StatusMessage } from '../common/StatusMessage'
+import { TemporaryPasswordForm } from './TemporaryPasswordForm'
 import { useAuth } from '../../features/auth/AuthContext'
 
 type LoginFormProps = {
   onSuccess?: () => void
 }
+
+const SIGNED_IN_MESSAGE = 'Thanks for logging in to Sri Raja Super Mart!'
 
 export function LoginForm({ onSuccess }: LoginFormProps) {
   const { login } = useAuth()
@@ -15,24 +18,48 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState<'success' | 'error'>('success')
   const [submitting, setSubmitting] = useState(false)
+  const [passwordChangeRequired, setPasswordChangeRequired] = useState(false)
+
+  const handleSignedIn = () => {
+    setPasswordChangeRequired(false)
+    setMessage(SIGNED_IN_MESSAGE)
+    setMessageType('success')
+    onSuccess?.()
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSubmitting(true)
     setMessage('')
     try {
-      const error = await login(usernameOrEmail, password)
-      if (error) {
-        setMessage(error)
+      const result = await login(usernameOrEmail, password)
+      if (result.status === 'password-change-required') {
+        setPasswordChangeRequired(true)
+        return
+      }
+      if (result.status === 'error') {
+        setMessage(result.message)
         setMessageType('error')
         return
       }
-      setMessage('Thanks for logging in to Sri Raja Super Mart!')
-      setMessageType('success')
-      onSuccess?.()
+      handleSignedIn()
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (passwordChangeRequired) {
+    return (
+      <TemporaryPasswordForm
+        usernameOrEmail={usernameOrEmail}
+        temporaryPassword={password}
+        onSuccess={handleSignedIn}
+        onCancel={() => {
+          setPasswordChangeRequired(false)
+          setPassword('')
+        }}
+      />
+    )
   }
 
   return (

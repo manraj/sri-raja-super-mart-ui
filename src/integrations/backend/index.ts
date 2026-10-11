@@ -9,7 +9,16 @@
  */
 
 export { BackendApiError } from './http/apiClient'
-export { getAccessScopes, getSession, signIn, signOut, signUp, switchAccessScope } from './auth/authApi'
+export {
+  changePassword,
+  getAccessScopes,
+  getSession,
+  PASSWORD_CHANGE_REQUIRED,
+  signIn,
+  signOut,
+  signUp,
+  switchAccessScope,
+} from './auth/authApi'
 export type {
   AccessScopeEntry,
   AccessScopeOptions,
@@ -17,6 +26,7 @@ export type {
   AuthActionResponse,
   AuthSession,
   AuthUserSummary,
+  ChangePasswordPayload,
   SignInPayload,
   SignUpPayload,
   SwitchScopePayload,

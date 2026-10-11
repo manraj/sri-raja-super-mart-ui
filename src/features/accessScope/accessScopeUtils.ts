@@ -23,6 +23,8 @@ const ROLE_LABELS: Record<string, string> = {
   [PLATFORM_ROLES.USER]: 'Customer',
 }
 
+export const ROLE_CODES = Object.keys(ROLE_LABELS)
+
 export const PLATFORM_SCOPE: AccessScope = { level: 'PLATFORM' }
 
 export type ScopeCrumb = { level: AccessScopeLevel; label: string }

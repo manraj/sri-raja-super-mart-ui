@@ -11,6 +11,9 @@ import {
   StatusMessage,
 } from '../../../components/common'
 import { ADMIN_ROUTES } from '../../../constants/admin'
+import { canOpenAdminSection, type AdminSection } from '../../../features/accessScope/adminSections'
+import { useAuth } from '../../../features/auth/AuthContext'
+import { canManageApplications } from '../../../features/organization/applicationAccess'
 import { useOrganizationDefaults } from '../../../features/organization/useOrganizationDefaults'
 import {
   listLocations,
@@ -23,6 +26,7 @@ import { friendlyApiError } from '../../../utils/organizationLabels'
 
 export function OrganizationOverviewPage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const ctx = useOrganizationDefaults()
   const [counts, setCounts] = useState({
     members: 0,
@@ -32,23 +36,30 @@ export function OrganizationOverviewPage() {
   })
   const [countError, setCountError] = useState('')
 
+  const canOpen = (section: AdminSection) => canOpenAdminSection(user, section)
+  const showMembers = canOpen('members')
+  const showLocations = canOpen('locations')
+  const showUnits = canOpen('units')
+  const showApplications = canOpen('applications')
+
   useEffect(() => {
     if (!ctx.tenant) return
     const tenantId = ctx.tenant.id
     const organizationId = ctx.organization?.id
+    const totalOf = (load: Promise<{ totalElements: number }> | null) =>
+      load ? load.then((page) => page.totalElements) : Promise.resolve(0)
     void Promise.all([
-      listOrganizationMembers({ tenantId, organizationId, page: 0, size: 1 }),
-      listLocations({ tenantId, organizationId, page: 0, size: 1 }),
-      listOrganizationUnits({ tenantId, organizationId, page: 0, size: 1 }),
-      listTenantApplications({ tenantId, page: 0, size: 50 }),
+      totalOf(showMembers ? listOrganizationMembers({ tenantId, organizationId, page: 0, size: 1 }) : null),
+      totalOf(showLocations ? listLocations({ tenantId, organizationId, page: 0, size: 1 }) : null),
+      totalOf(showUnits ? listOrganizationUnits({ tenantId, organizationId, page: 0, size: 1 }) : null),
+      showApplications
+        ? listTenantApplications({ tenantId, page: 0, size: 50 }).then(
+            (apps) => apps.items.filter((a) => a.status === 'ENABLED').length,
+          )
+        : Promise.resolve(0),
     ])
       .then(([members, locations, units, apps]) => {
-        setCounts({
-          members: members.totalElements,
-          locations: locations.totalElements,
-          units: units.totalElements,
-          apps: apps.items.filter((a) => a.status === 'ENABLED').length,
-        })
+        setCounts({ members, locations, units, apps })
       })
       .catch((err) => {
         setCountError(
@@ -57,7 +68,7 @@ export function OrganizationOverviewPage() {
             : 'Unable to load summary counts.',
         )
       })
-  }, [ctx.tenant, ctx.organization])
+  }, [ctx.tenant, ctx.organization, showMembers, showLocations, showUnits, showApplications])
 
   const needsOnboarding = !ctx.loading && ctx.tenants.length === 0
 
@@ -78,10 +89,12 @@ export function OrganizationOverviewPage() {
                 label="Edit Store Details"
                 onClick={() => navigate(ADMIN_ROUTES.ORGANIZATION_STORE)}
               />
-              <PrimaryButton
-                label="Add Staff Member"
-                onClick={() => navigate(ADMIN_ROUTES.MEMBER_NEW)}
-              />
+              {showMembers && (
+                <PrimaryButton
+                  label="Add Staff Member"
+                  onClick={() => navigate(ADMIN_ROUTES.MEMBER_NEW)}
+                />
+              )}
             </>
           ) : undefined
         }
@@ -179,13 +192,17 @@ export function OrganizationOverviewPage() {
           )}
 
           <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {[
-              { label: 'Organization', value: ctx.organizations.length, to: ADMIN_ROUTES.ORGANIZATIONS },
-              { label: 'Active Members', value: counts.members, to: ADMIN_ROUTES.MEMBERS },
-              { label: 'Locations', value: counts.locations, to: ADMIN_ROUTES.LOCATIONS },
-              { label: 'Organization Units', value: counts.units, to: ADMIN_ROUTES.UNITS },
-              { label: 'Enabled Applications', value: counts.apps, to: ADMIN_ROUTES.APPLICATIONS },
-            ].map((card) => (
+            {(
+              [
+                { label: 'Organization', value: ctx.organizations.length, to: ADMIN_ROUTES.ORGANIZATIONS, section: 'organizations' },
+                { label: 'Active Members', value: counts.members, to: ADMIN_ROUTES.MEMBERS, section: 'members' },
+                { label: 'Locations', value: counts.locations, to: ADMIN_ROUTES.LOCATIONS, section: 'locations' },
+                { label: 'Organization Units', value: counts.units, to: ADMIN_ROUTES.UNITS, section: 'units' },
+                { label: 'Enabled Applications', value: counts.apps, to: ADMIN_ROUTES.APPLICATIONS, section: 'applications' },
+              ] satisfies { label: string; value: number; to: string; section: AdminSection }[]
+            )
+              .filter((card) => canOpen(card.section))
+              .map((card) => (
               <Link key={card.label} to={card.to} className="block">
                 <CardContainer className="h-full transition hover:border-primary/40">
                   <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
@@ -200,18 +217,24 @@ export function OrganizationOverviewPage() {
           <CardContainer>
             <h2 className="text-lg font-semibold text-text-primary">Quick actions</h2>
             <div className="mt-4 flex flex-wrap gap-2">
-              <PrimaryButton
-                label="Add Location"
-                onClick={() => navigate(ADMIN_ROUTES.LOCATION_NEW)}
-              />
-              <PrimaryButton
-                label="Add Organization Unit"
-                onClick={() => navigate(ADMIN_ROUTES.UNIT_NEW)}
-              />
-              <PrimaryButton
-                label="Manage Applications"
-                onClick={() => navigate(ADMIN_ROUTES.APPLICATIONS)}
-              />
+              {showLocations && (
+                <PrimaryButton
+                  label="Add Location"
+                  onClick={() => navigate(ADMIN_ROUTES.LOCATION_NEW)}
+                />
+              )}
+              {showUnits && (
+                <PrimaryButton
+                  label="Add Organization Unit"
+                  onClick={() => navigate(ADMIN_ROUTES.UNIT_NEW)}
+                />
+              )}
+              {canManageApplications(user) && (
+                <PrimaryButton
+                  label="Manage Applications"
+                  onClick={() => navigate(ADMIN_ROUTES.APPLICATIONS)}
+                />
+              )}
             </div>
           </CardContainer>
         </>

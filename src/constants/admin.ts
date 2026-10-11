@@ -13,6 +13,8 @@ export const ADMIN_ROUTES = {
   STORE_SETTINGS: '/admin/store/settings',
   STORE_PRICING: '/admin/store/pricing',
 
+  USERS: '/admin/users',
+
   ORGANIZATION: '/admin/organization',
   ORGANIZATION_STORE: '/admin/organization/store',
   ORGANIZATIONS: '/admin/organization/organizations',
@@ -48,6 +50,7 @@ export const ADMIN_API = {
   items: '/admin/ecommerce/v1/items',
   categories: '/admin/ecommerce/v1/categories',
   stores: '/admin/ecommerce/v1/stores',
+  users: '/admin/users',
   organization: {
     tenants: '/organization/v1/tenants',
     organizations: '/organization/v1/organizations',
@@ -62,13 +65,22 @@ export const STOREFRONT_API = {
   products: '/ecommerce/v1/products',
 } as const
 
+export const ADMIN_NAV_LINKS = [
+  { to: ADMIN_ROUTES.CATEGORIES, label: 'Categories', section: 'categories' },
+  { to: ADMIN_ROUTES.PRODUCTS, label: 'Products', section: 'products' },
+  { to: ADMIN_ROUTES.STORE_PRICING, label: 'Pricing', section: 'pricing' },
+  { to: ADMIN_ROUTES.STORE_SETTINGS, label: 'Online Store', section: 'onlineStore' },
+  { to: ADMIN_ROUTES.USERS, label: 'Users', section: 'users' },
+  { to: ADMIN_ROUTES.ORGANIZATION, label: 'Organization', section: 'organization' },
+] as const
+
 export const ORGANIZATION_NAV_LINKS = [
-  { to: ADMIN_ROUTES.ORGANIZATION, label: 'Overview', end: true },
-  { to: ADMIN_ROUTES.ORGANIZATION_STORE, label: 'Store' },
-  { to: ADMIN_ROUTES.ORGANIZATIONS, label: 'Organizations' },
-  { to: ADMIN_ROUTES.UNITS, label: 'Organization Units' },
-  { to: ADMIN_ROUTES.MEMBERS, label: 'Members' },
-  { to: ADMIN_ROUTES.LOCATIONS, label: 'Locations' },
-  { to: ADMIN_ROUTES.APPLICATIONS, label: 'Applications' },
-  { to: ADMIN_ROUTES.TENANTS, label: 'Tenants' },
+  { to: ADMIN_ROUTES.ORGANIZATION, label: 'Overview', section: 'organization', end: true },
+  { to: ADMIN_ROUTES.ORGANIZATION_STORE, label: 'Store', section: 'organization' },
+  { to: ADMIN_ROUTES.ORGANIZATIONS, label: 'Organizations', section: 'organizations' },
+  { to: ADMIN_ROUTES.UNITS, label: 'Organization Units', section: 'units' },
+  { to: ADMIN_ROUTES.MEMBERS, label: 'Members', section: 'members' },
+  { to: ADMIN_ROUTES.LOCATIONS, label: 'Locations', section: 'locations' },
+  { to: ADMIN_ROUTES.APPLICATIONS, label: 'Applications', section: 'applications' },
+  { to: ADMIN_ROUTES.TENANTS, label: 'Tenants', section: 'tenants' },
 ] as const

@@ -24,6 +24,8 @@ export interface AuthSession {
   authenticated: boolean
   user?: AuthUserSummary
   scope?: AccessScope | null
+  /** Application codes enabled for the session's tenant; null at platform level or when unknown. */
+  enabledApplications?: string[] | null
   onboardingRequired?: boolean
 }
 
@@ -48,6 +50,13 @@ export interface SwitchScopePayload {
 export interface SignInPayload {
   usernameOrEmail: string
   password: string
+}
+
+/** Replaces the password using the current one; used to retire a temporary password at first sign-in. */
+export interface ChangePasswordPayload {
+  usernameOrEmail: string
+  currentPassword: string
+  newPassword: string
 }
 
 export interface SignUpPayload {

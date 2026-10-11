@@ -3,6 +3,7 @@ import type {
   AccessScopeOptions,
   AuthActionResponse,
   AuthSession,
+  ChangePasswordPayload,
   SignInPayload,
   SignUpPayload,
   SwitchScopePayload,
@@ -30,6 +31,17 @@ export async function switchAccessScope(payload: SwitchScopePayload): Promise<Au
 
 export async function signIn(payload: SignInPayload): Promise<AuthActionResponse> {
   return backendRequest<AuthActionResponse>('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+/** Error code returned by sign-in when the account still has its temporary password. */
+export const PASSWORD_CHANGE_REQUIRED = 'PASSWORD_CHANGE_REQUIRED'
+
+/** Sets a new password and signs in (establishes the session cookie). */
+export async function changePassword(payload: ChangePasswordPayload): Promise<AuthActionResponse> {
+  return backendRequest<AuthActionResponse>('/auth/password/change', {
     method: 'POST',
     body: JSON.stringify(payload),
   })

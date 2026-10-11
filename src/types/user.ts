@@ -11,6 +11,12 @@ export interface AccessScope {
   organizationUnitName?: string | null
 }
 
+/** Outcome of a sign-in attempt; an admin-created account must replace its temporary password first. */
+export type LoginResult =
+  | { status: 'signed-in' }
+  | { status: 'password-change-required' }
+  | { status: 'error'; message: string }
+
 export interface AuthUser {
   userId: string
   username: string
@@ -24,4 +30,6 @@ export interface AuthUser {
   organizationUnitId?: string | null
   organizationUnitIds?: string[]
   scope?: AccessScope | null
+  /** Applications enabled for the session's tenant; null at platform level or when unknown. */
+  enabledApplications?: string[] | null
 }

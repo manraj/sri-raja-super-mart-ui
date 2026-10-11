@@ -27,8 +27,9 @@ This document fixes the architecture decisions first, then lists every phase as 
 | Term | Meaning | Source of truth |
 |---|---|---|
 | Tenant | Business customer of the platform (e.g. Sri Raja group) | organization-service |
-| Organization | Legal/business entity inside a tenant | organization-service |
-| Store | An **organization unit** (`organizationUnitId`). "Store id" = organization unit id | organization-service |
+| Organization | Business entity inside a tenant; for an ecommerce tenant, **the store** (D-10) | organization-service |
+| Store | An **organization** whose type has the `ONLINE_STORE` capability. "Store id" = organization id (D-10) | organization-service |
+| Organization unit | A part of a store (section, counter, warehouse, department); may nest | organization-service |
 | Online store | Ecommerce profile of a store (slug, settings, open/closed) | ecommerce-service (`ecommerce_stores`) |
 | Category | Node in the tenant catalog tree (max 3 levels) | ecommerce-service |
 | Product | Customer-facing grouping, e.g. "Ponni Raw Rice" | ecommerce-service |
@@ -133,6 +134,33 @@ From v2 onward, only add new Flyway versions — never edit an applied migration
 - New users: an admin creates the account with a temporary password; the user must change it at first login.
 - Applications (`tenant_applications`) are tenant entitlements: only SUPER_ADMIN enables or disables them; orchestration
   enforces them.
+
+### D-10: The store is an organization; tenants configure their types
+
+Supersedes "a store is an organization unit" in D-1 to D-5 and D-9. The levels and their rules (D-9) are unchanged; only
+what a store is changes.
+
+- Hierarchy: **Platform → Tenant → Organization → Organization unit.** For an ecommerce tenant the organization *is* the
+  store (e.g. "Sri Raja Super Mart"); organization units are parts of the store (sections, counters, warehouse) and may
+  nest. Organizations no longer nest (`parent_organization_id` is removed).
+- **Types are configuration, not code.** A platform catalog of node types, each with a level (`ORGANIZATION` or
+  `ORGANIZATION_UNIT`), singular and plural names and **capabilities** (e.g. `ONLINE_STORE`). Code checks capabilities,
+  never type names.
+- **A store is an organization whose type has `ONLINE_STORE`.** Ecommerce `store_id` = organization id; `origin_store_id`
+  is dropped (it equals `origin_organization_id`).
+- **Tenant configuration (SUPER_ADMIN only):** a business domain (e.g. Grocery / Retail, General) used as a starter
+  template, plus the tenant's allowed types with optional label overrides. "Add …" menus offer only allowed types.
+- **Labels follow the types.** An ecommerce tenant's admins see "Store" / "Stores", never "Organization"; ORG_ADMIN is
+  shown as "Store admin".
+- **Who creates what:** SUPER_ADMIN and TENANT_ADMIN create stores (organizations). A store admin (ORG_ADMIN) cannot
+  create another store; they manage their store and create its organization units.
+- **One store:** a store admin works directly in their store. A tenant admin whose tenant has one store opens it in one
+  step instead of choosing from a list.
+- The catalog stays tenant-level (D-1, D-2): with one store it is that store's catalog; a later second store shares it
+  and prices its own items (D-3).
+- Organizations and units get an `attributes` JSON column for custom field values; field definitions and rules come later.
+- **Fresh baseline:** every service's migrations are squashed into a new V1 and all databases are reset once (Phase E).
+  After that deploy, only additive migrations — the data can no longer be cleared.
 
 ---
 
@@ -296,10 +324,10 @@ SUPER_ADMIN passes every role and permission check by design (central `AccessGua
 | Tenant catalog | `tenant_id` = JWT tenant (SUPER: all, or `?tenantId=`) | JWT tenant; SUPER must send `tenantId` |
 | Store data | SUPER: all; TENANT_ADMIN: tenant; ORG_ADMIN: `organization_id ∈` JWT orgs; store roles: `store_id` = JWT unit | `storeId` path param validated with the same rule |
 
-The admin UI uses a **store context**:
+The admin UI uses a **store context**: the store of the session's active level (D-9).
 
-- Store-scoped users are locked to their own store.
-- SUPER, TENANT and ORG admins pick a store from a selector in the admin header. The selection is kept in localStorage.
+- Store-scoped users work in their own store.
+- SUPER, TENANT and ORG admins switch into a store with the level switcher in the admin header (Slice A3).
 
 ---
 
@@ -541,8 +569,8 @@ pass.
 - [x] UI: `useAdminStoreContext` hook. Store-scoped users are locked to their store; broader admins get a header selector
   persisted in localStorage.
 - [x] UI: `/admin/store/settings` page with display name, slug, phone, open/closed, min order, delivery fee, COD.
-- [ ] Verify: the store admin sees their store name in the header and can save settings; the selector is hidden for
-  them.
+- [ ] Verify: the store admin sees their store name in the header and can save settings. (The localStorage store
+  selector was replaced by the level switcher in Slice A3.)
 
 ### Phase 2 — Category management (§6)
 
@@ -656,10 +684,10 @@ deploy.
 
 **Slice A2b – Lightweight token: roles and scope only**
 
-- [ ] The access token carries roles and the active scope, no permissions.
-- [ ] Auth-service publishes the role → permission map; the shared security library caches it and resolves permissions
+- [x] The access token carries roles and the active scope, no permissions.
+- [x] Auth-service publishes the role → permission map; the shared security library caches it and resolves permissions
   for `@RequireAccess` checks.
-- [ ] The session response still returns the full permission list to the UI.
+- [x] The session response still returns the full permission list to the UI.
 - [ ] Verify: a super admin's token is well under 1 KB; admin pages and permission checks behave as before.
 
 **Slice A3 – Context bar and switcher (UI)**
@@ -672,50 +700,90 @@ deploy.
 
 **Slice B1 – Scoped user list API**
 
-- [ ] Auth-service `GET /v1/users?search&roleCode&status&page&size`, scoped by the active level (D-9); each user comes
+- [x] Auth-service `GET /v1/users?search&roleCode&status&page&size`, scoped by the active level (D-9); each user comes
   with their assignments inside that scope. Requires `USER_VIEW`.
-- [ ] Reading a user's role assignments checks that the user is inside the caller's scope.
-- [ ] Orchestration `GET /app-api/admin/users` adds tenant / organization / unit names.
+- [x] Reading a user's role assignments checks that the user is inside the caller's scope.
+- [x] Orchestration `GET /app-api/admin/users` adds tenant / organization / unit names.
 - [ ] Verify: backend tests for platform, tenant, organization and store callers.
 
 **Slice B2 – Users page**
 
-- [ ] `/admin/users`: name, email, role-at-scope chips, status, last login; search and role filter; a detail panel
+- [x] `/admin/users`: name, email, role-at-scope chips, status, last login; search and role filter; a detail panel
   listing every assignment.
 - [ ] Verify: super admin at platform level sees every user; after switching into tenant A, only tenant A's users show.
 
 **Slice B3 – Assign and revoke access**
 
-- [ ] Orchestration exposes role assignment (list / assign / revoke).
-- [ ] "Add access" dialog: only roles the caller may grant, at scopes inside the active level; revoke with
+- [x] Orchestration exposes role assignment (list / assign / revoke).
+- [x] "Add access" dialog: only roles the caller may grant, at scopes inside the active level; revoke with
   confirmation.
 - [ ] Verify: a tenant admin makes user X store admin of store S; X signs in and lands in store S with store features.
 
 **Slice B4 – Create and deactivate users**
 
-- [ ] Auth-service `POST /v1/users` (username, email, display name, temporary password, first assignment); first sign-in
+- [x] Auth-service `POST /v1/users` (username, email, display name, temporary password, first assignment); first sign-in
   forces a password change.
-- [ ] Activate / deactivate a user (no delete).
+- [x] Activate / deactivate a user (no delete).
 - [ ] Verify: create a user, sign in as them — the password change is forced; a deactivated user cannot sign in.
 
 **Slice C1 – Super-admin application control**
 
-- [ ] Only SUPER_ADMIN can create or change tenant applications; TENANT_ADMIN is read-only.
-- [ ] Tenant detail page: Applications card with Enable / Disable per application for that tenant.
-- [ ] Applications page follows the active tenant, with a tenant picker at platform level.
+- [x] Only SUPER_ADMIN can create or change tenant applications; TENANT_ADMIN is read-only.
+- [x] Tenant detail page: Applications card with Enable / Disable per application for that tenant.
+- [x] Applications page follows the active tenant, with a tenant picker at platform level.
 - [ ] Verify: super admin disables ECOMMERCE for tenant A; tenant A's admin sees it read-only.
 
 **Slice C2 – Enforce applications**
 
-- [ ] The session lists the active tenant's enabled applications; the nav hides disabled modules.
-- [ ] Orchestration rejects ecommerce calls for tenants without ECOMMERCE (403 `APPLICATION_DISABLED`).
+- [x] The session lists the active tenant's enabled applications; the nav hides disabled modules.
+- [x] Orchestration rejects ecommerce calls for tenants without ECOMMERCE (403 `APPLICATION_DISABLED`).
 - [ ] Verify: disable ECOMMERCE — Products and Pricing disappear and the API refuses calls; re-enable — they return.
 
 **Slice D1 – Level-aware navigation and scope hardening**
 
-- [ ] Admin nav is driven by the active level; pages show "No access" instead of failing.
-- [ ] Organization-service list endpoints apply organization and unit scope, not just tenant.
+- [x] Admin nav is driven by the active level; pages show "No access" instead of failing.
+- [x] Organization-service list endpoints apply organization and unit scope, not just tenant.
 - [ ] Verify: an ORG_ADMIN sees only their organization's units, locations and users.
+
+### Phase E — Organization model and fresh baseline (D-10)
+
+Order: E1 → E2 → E3 → E4, before Phase 5. All databases are reset once in E4.
+
+**Slice E1 – Types, domains and tenant configuration (organization-service)**
+
+- [ ] Squashed V1: `business_domains`, `node_types` + `node_type_capabilities`, `tenant_node_types` (allowed types and
+  label overrides); seeds for Grocery / Retail and General, including a `STORE` organization type with `ONLINE_STORE`.
+- [ ] `tenants.business_domain_code`; organization and unit `type` become type codes validated against the tenant's
+  allowed types (enums removed); `attributes` JSON on organizations and units; `parent_organization_id` removed;
+  nullable `location_id` on units.
+- [ ] APIs: SUPER_ADMIN manages a tenant's domain and allowed types (choosing a domain pre-fills them);
+  `GET /v1/tenants/{tenantId}/node-types` for menus and labels.
+- [ ] Verify: creating a unit with a type the tenant does not allow returns 400; tests for each rule.
+
+**Slice E2 – Store = organization (ecommerce, orchestration, auth)**
+
+- [ ] Ecommerce squashed V1: `store_id` = organization id; `origin_store_id` removed; edit governance (D-4) by
+  organization.
+- [ ] Enabling an online store validates that the organization's type has `ONLINE_STORE`.
+- [ ] Auth squashed V1 (same roles and permissions); orchestration passes organization ids for stores.
+- [ ] Verify: a store admin at organization level lists items, edits prices and enables the online store.
+
+**Slice E3 – Store-first admin UI**
+
+- [ ] Tenant form: business domain and allowed types with labels (SUPER_ADMIN).
+- [ ] Labels come from the tenant's types: "Store" / "Stores" instead of "Organization"; ORG_ADMIN shown as "Store admin".
+- [ ] Store pages use the active organization; a store admin lands in their store; a tenant admin with one store opens
+  it in one step.
+- [ ] "Add store" only for TENANT_ADMIN and SUPER_ADMIN; "Add unit" offers only the tenant's allowed unit types.
+- [ ] Verify: as a store admin, the word "Organization" does not appear; categories, products and pricing work without
+  choosing a store.
+
+**Slice E4 – Fresh deploy**
+
+- [ ] Reset all databases; deploy every service and the UI together.
+- [ ] Onboarding run: super admin creates the tenant (Grocery / Retail), its store, enables ECOMMERCE, creates the store
+  admin; the store admin adds categories and products and sets prices.
+- [ ] Verify: the onboarding run completes with no manual database steps.
 
 ### Phase 5 — Store inventory
 
@@ -859,7 +927,7 @@ The v2 platform is complete when this script passes on a clean environment:
    is recorded.
 7. **Store Admin** views the customer (read-only) and triggers a password reset. They cannot edit the customer's profile
    (403).
-8. **Tenant Admin** sees all stores of the tenant via the store selector. A second store's admin cannot see or change the
+8. **Tenant Admin** reaches every store of the tenant via the level switcher. A second store's admin cannot see or change the
    first store's prices, stock or orders (403).
 9. Deactivating category "Basmati" hides it and its products from the storefront immediately; the admin still sees them.
 
