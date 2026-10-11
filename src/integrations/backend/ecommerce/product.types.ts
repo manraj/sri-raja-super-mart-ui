@@ -34,7 +34,6 @@ export interface AdminProduct {
   primaryImageUrl: string | null
   galleryImages: ProductImage[]
   originOrganizationId: string | null
-  originStoreId: string | null
   canEdit: boolean
   createdBy: string
   createdDate: string
@@ -54,7 +53,6 @@ export interface AdminProductListItem {
   status: ProductStatus
   primaryImageUrl: string | null
   itemCount: number
-  originStoreId: string | null
   canEdit: boolean
   updatedDate: string | null
 }

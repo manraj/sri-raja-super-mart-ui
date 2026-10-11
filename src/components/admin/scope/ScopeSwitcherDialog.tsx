@@ -3,13 +3,12 @@ import { StatusMessage } from '../../common'
 import { getAccessScopes, type AccessScopeOptions } from '../../../integrations/backend'
 import { useAuth } from '../../../features/auth/AuthContext'
 import {
-  SCOPE_LEVEL_LABELS,
   activeScopeOf,
-  roleLabel,
   scopeName,
   scopeTrail,
   switchableScopes,
 } from '../../../features/accessScope/accessScopeUtils'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import type { AccessScope } from '../../../types/user'
 import { ScopeDrilldown } from './ScopeDrilldown'
 
@@ -29,6 +28,7 @@ function parentPath(scope: AccessScope): string {
 export function ScopeSwitcherDialog({ open, onClose, unsavedChanges }: ScopeSwitcherDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const { user, switchScope } = useAuth()
+  const { levelLabel, roleLabel } = useNodeLabels()
   const active = activeScopeOf(user)
   const [options, setOptions] = useState<AccessScopeOptions | null>(null)
   const [loading, setLoading] = useState(false)
@@ -135,7 +135,7 @@ export function ScopeSwitcherDialog({ open, onClose, unsavedChanges }: ScopeSwit
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-semibold">{scopeName(scope)}</span>
                         <span className="block truncate text-xs text-text-secondary">
-                          {SCOPE_LEVEL_LABELS[scope.level]}
+                          {levelLabel(scope.level)}
                           {parentPath(scope) && ` in ${parentPath(scope)}`}
                         </span>
                       </span>

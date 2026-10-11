@@ -10,7 +10,8 @@ import type {
   OrganizationUnit,
   Tenant,
 } from '../../../integrations/backend/organization/organization.types'
-import { SCOPE_LEVEL_LABELS, scopeName } from '../../../features/accessScope/accessScopeUtils'
+import { scopeName } from '../../../features/accessScope/accessScopeUtils'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import type { AccessScope } from '../../../types/user'
 
 const TENANT_LIST_SIZE = 100
@@ -23,8 +24,9 @@ type ScopeDrilldownProps = {
   onPick: (scope: AccessScope) => void
 }
 
-/** Pick a tenant, organization or store below the active level; the lists come from the organization API. */
+/** Pick a tenant, organization or unit below the active level; the lists come from the organization API. */
 export function ScopeDrilldown({ active, disabled, onPick }: ScopeDrilldownProps) {
+  const labels = useNodeLabels()
   const [tenants, setTenants] = useState<Tenant[]>([])
   const [organizations, setOrganizations] = useState<Organization[]>([])
   const [units, setUnits] = useState<OrganizationUnit[]>([])
@@ -53,7 +55,7 @@ export function ScopeDrilldown({ active, disabled, onPick }: ScopeDrilldownProps
     let cancelled = false
     listOrganizationsByTenant(effectiveTenantId)
       .then((list) => !cancelled && setOrganizations(list))
-      .catch(() => !cancelled && setError('Could not load organizations.'))
+      .catch(() => !cancelled && setError('Could not load the list.'))
     return () => {
       cancelled = true
     }
@@ -65,7 +67,7 @@ export function ScopeDrilldown({ active, disabled, onPick }: ScopeDrilldownProps
     let cancelled = false
     listUnitsByOrganization(effectiveOrganizationId)
       .then((list) => !cancelled && setUnits(list))
-      .catch(() => !cancelled && setError('Could not load stores.'))
+      .catch(() => !cancelled && setError('Could not load the list.'))
     return () => {
       cancelled = true
     }
@@ -103,7 +105,7 @@ export function ScopeDrilldown({ active, disabled, onPick }: ScopeDrilldownProps
       <div className="mt-3 grid gap-3">
         {active.level === 'PLATFORM' && (
           <label className="block text-sm">
-            <span className="mb-1 block font-medium text-text-secondary">{SCOPE_LEVEL_LABELS.TENANT}</span>
+            <span className="mb-1 block font-medium text-text-secondary">{labels.levelLabel('TENANT')}</span>
             <select
               className={selectClass}
               value={tenantId}
@@ -121,7 +123,7 @@ export function ScopeDrilldown({ active, disabled, onPick }: ScopeDrilldownProps
         )}
         {!active.organizationId && (
           <label className="block text-sm">
-            <span className="mb-1 block font-medium text-text-secondary">{SCOPE_LEVEL_LABELS.ORGANIZATION}</span>
+            <span className="mb-1 block font-medium text-text-secondary">{labels.organization}</span>
             <select
               className={selectClass}
               value={organizationId}
@@ -138,14 +140,18 @@ export function ScopeDrilldown({ active, disabled, onPick }: ScopeDrilldownProps
           </label>
         )}
         <label className="block text-sm">
-          <span className="mb-1 block font-medium text-text-secondary">{SCOPE_LEVEL_LABELS.ORGANIZATION_UNIT}</span>
+          <span className="mb-1 block font-medium text-text-secondary">{labels.unit}</span>
           <select
             className={selectClass}
             value={unitId}
             disabled={disabled || !effectiveOrganizationId}
             onChange={(e) => setUnitId(e.target.value)}
           >
-            <option value="">{effectiveOrganizationId ? 'Whole organization' : 'Select an organization first'}</option>
+            <option value="">
+              {effectiveOrganizationId
+                ? `Whole ${labels.organization.toLowerCase()}`
+                : `Select ${labels.organization.toLowerCase()} first`}
+            </option>
             {units.map((unit) => (
               <option key={unit.id} value={unit.id}>
                 {unit.name} ({unit.unitCode})

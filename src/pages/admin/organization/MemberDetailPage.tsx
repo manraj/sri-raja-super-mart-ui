@@ -9,6 +9,7 @@ import {
   StatusMessage,
 } from '../../../components/common'
 import { ADMIN_ROUTES } from '../../../constants/admin'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import { useOrganizationDefaults } from '../../../features/organization/useOrganizationDefaults'
 import {
   getOrganizationMember,
@@ -28,6 +29,7 @@ export function MemberDetailPage() {
   const { memberId } = useParams()
   const navigate = useNavigate()
   const ctx = useOrganizationDefaults()
+  const labels = useNodeLabels()
   const [member, setMember] = useState<OrganizationMember | null>(null)
   const [units, setUnits] = useState<OrganizationUnit[]>([])
   const [loading, setLoading] = useState(true)
@@ -107,7 +109,7 @@ export function MemberDetailPage() {
         description="Membership details for this user."
         breadcrumbs={[
           { label: 'Admin', to: ADMIN_ROUTES.ROOT },
-          { label: 'Organization', to: ADMIN_ROUTES.ORGANIZATION },
+          { label: labels.area, to: ADMIN_ROUTES.ORGANIZATION },
           { label: 'Members', to: ADMIN_ROUTES.MEMBERS },
           { label: 'Details' },
         ]}
@@ -180,11 +182,11 @@ export function MemberDetailPage() {
                 <dd className="font-medium">{labelEnum(member.memberType)}</dd>
               </div>
               <div>
-                <dt className="text-text-secondary">Organization</dt>
+                <dt className="text-text-secondary">{labels.organization}</dt>
                 <dd className="font-medium">{orgName}</dd>
               </div>
               <div>
-                <dt className="text-text-secondary">Organization unit</dt>
+                <dt className="text-text-secondary">{labels.unit}</dt>
                 <dd className="font-medium">{unitName}</dd>
               </div>
               <div>

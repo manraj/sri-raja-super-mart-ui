@@ -9,7 +9,13 @@ import {
   StatusMessage,
 } from '../../../components/common'
 import { ADMIN_ROUTES } from '../../../constants/admin'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import { useOrganizationDefaults } from '../../../features/organization/useOrganizationDefaults'
+import {
+  typeName,
+  typesAtLevel,
+  useTenantConfiguration,
+} from '../../../features/organization/useTenantConfiguration'
 import {
   createOrganizationUnit,
   getOrganizationUnit,
@@ -19,10 +25,9 @@ import {
 import type {
   OrganizationUnit,
   OrganizationUnitStatus,
-  OrganizationUnitType,
 } from '../../../integrations/backend/organization/organization.types'
 import { BackendApiError } from '../../../integrations/backend'
-import { friendlyApiError, labelEnum, UNIT_TYPES } from '../../../utils/organizationLabels'
+import { friendlyApiError } from '../../../utils/organizationLabels'
 
 type FormState = {
   tenantId: string
@@ -30,7 +35,8 @@ type FormState = {
   parentUnitId: string
   unitCode: string
   name: string
-  type: OrganizationUnitType
+  /** Empty until chosen; the tenant's first unit type is used by default. */
+  type: string
   status: OrganizationUnitStatus
 }
 
@@ -40,7 +46,7 @@ const emptyForm: FormState = {
   parentUnitId: '',
   unitCode: '',
   name: '',
-  type: 'DEPARTMENT',
+  type: '',
   status: 'ACTIVE',
 }
 
@@ -50,6 +56,9 @@ export function UnitFormPage() {
   const isEdit = Boolean(unitId)
   const navigate = useNavigate()
   const ctx = useOrganizationDefaults()
+  const labels = useNodeLabels()
+  const organizationWord = labels.organization.toLowerCase()
+  const unitWord = labels.unit.toLowerCase()
   const [form, setForm] = useState<FormState>(emptyForm)
   const [initial, setInitial] = useState<FormState>(emptyForm)
   const [units, setUnits] = useState<OrganizationUnit[]>([])
@@ -58,6 +67,10 @@ export function UnitFormPage() {
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof FormState, string>>>({})
   const allowLeaveRef = useRef(false)
+  const tenantTypes = useTenantConfiguration(form.tenantId || null)
+  const unitTypes = typesAtLevel(tenantTypes.configuration, 'ORGANIZATION_UNIT')
+  const effectiveType = form.type || unitTypes[0]?.typeCode || ''
+  const typeIsAllowed = unitTypes.some((t) => t.typeCode === form.type)
 
   const isDirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(initial), [form, initial])
   useBlocker(({ currentLocation, nextLocation }) => {
@@ -138,20 +151,21 @@ export function UnitFormPage() {
         setError(
           err instanceof BackendApiError
             ? friendlyApiError(err.message, err.status)
-            : 'Unable to load organization unit.',
+            : `Unable to load ${unitWord}.`,
         )
       })
       .finally(() => setLoading(false))
-  }, [unitId])
+  }, [unitId, unitWord])
 
   const validate = (state: FormState) => {
     const next: Partial<Record<keyof FormState, string>> = {}
-    if (!state.tenantId) next.tenantId = 'Tenant is required. Select an organization that belongs to a tenant.'
-    if (!state.organizationId) next.organizationId = 'Organization is required.'
-    if (!isEdit && !state.unitCode.trim()) next.unitCode = 'Unit code is required.'
+    if (!state.tenantId) next.tenantId = `Tenant is required. Select a ${organizationWord} that belongs to a tenant.`
+    if (!state.organizationId) next.organizationId = `${labels.organization} is required.`
+    if (!isEdit && !state.unitCode.trim()) next.unitCode = 'Code is required.'
     if (!state.name.trim()) next.name = 'Name is required.'
+    if (!effectiveType) next.type = 'Type is required.'
     if (state.parentUnitId && state.parentUnitId === unitId) {
-      next.parentUnitId = 'A unit cannot be its own parent.'
+      next.parentUnitId = `A ${unitWord} cannot be its own parent.`
     }
     setFieldErrors(next)
     if (Object.keys(next).length > 0) {
@@ -179,7 +193,7 @@ export function UnitFormPage() {
       if (isEdit && unitId) {
         await updateOrganizationUnit(unitId, {
           name: payloadForm.name.trim(),
-          type: payloadForm.type,
+          type: effectiveType,
           parentUnitId: payloadForm.parentUnitId || null,
         })
         allowLeaveRef.current = true
@@ -192,7 +206,7 @@ export function UnitFormPage() {
           parentUnitId: payloadForm.parentUnitId || undefined,
           unitCode: payloadForm.unitCode.trim(),
           name: payloadForm.name.trim(),
-          type: payloadForm.type,
+          type: effectiveType,
           status: payloadForm.status,
         })
         allowLeaveRef.current = true
@@ -203,7 +217,7 @@ export function UnitFormPage() {
       setError(
         err instanceof BackendApiError
           ? friendlyApiError(err.message, err.status)
-          : 'Unable to save organization unit.',
+          : `Unable to save ${unitWord}.`,
       )
     } finally {
       setSaving(false)
@@ -217,12 +231,12 @@ export function UnitFormPage() {
     <>
       <PageSeo page={isEdit ? 'adminUnitEdit' : 'adminUnitNew'} />
       <AdminPageHeader
-        title={isEdit ? 'Edit Organization Unit' : 'Add Organization Unit'}
-        description="Create or update a department, team, branch, or other unit."
+        title={`${isEdit ? 'Edit' : 'Add'} ${labels.unit}`}
+        description={`Create or update a ${unitWord} inside a ${organizationWord}.`}
         breadcrumbs={[
           { label: 'Admin', to: ADMIN_ROUTES.ROOT },
-          { label: 'Organization', to: ADMIN_ROUTES.ORGANIZATION },
-          { label: 'Organization Units', to: ADMIN_ROUTES.UNITS },
+          { label: labels.area, to: ADMIN_ROUTES.ORGANIZATION },
+          { label: labels.units, to: ADMIN_ROUTES.UNITS },
           { label: isEdit ? 'Edit' : 'New' },
         ]}
       />
@@ -239,7 +253,7 @@ export function UnitFormPage() {
               <>
                 <div className="mb-4">
                   <label htmlFor="organizationId" className="mb-1.5 block text-sm font-medium">
-                    Organization
+                    {labels.organization}
                   </label>
                   <select
                     id="organizationId"
@@ -255,7 +269,7 @@ export function UnitFormPage() {
                     }}
                     className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
                   >
-                    <option value="">Select organization</option>
+                    <option value="">Select {organizationWord}</option>
                     {ctx.organizations.map((o) => (
                       <option key={o.id} value={o.id}>
                         {o.displayName || o.name}
@@ -270,7 +284,7 @@ export function UnitFormPage() {
                 </div>
                 <FormField
                   id="unitCode"
-                  label="Unit Code"
+                  label="Code"
                   value={form.unitCode}
                   onChange={(e) => set('unitCode')(e.target.value)}
                   error={fieldErrors.unitCode}
@@ -286,24 +300,36 @@ export function UnitFormPage() {
             />
             <div className="mb-4">
               <label htmlFor="type" className="mb-1.5 block text-sm font-medium">
-                Unit Type
+                Type
               </label>
               <select
                 id="type"
-                value={form.type}
+                value={effectiveType}
                 onChange={(e) => set('type')(e.target.value)}
+                disabled={unitTypes.length === 0 && !form.type}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
               >
-                {UNIT_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {labelEnum(t)}
+                {!effectiveType && (
+                  <option value="">
+                    {tenantTypes.loading ? 'Loading types…' : `No ${unitWord} types configured for this tenant`}
+                  </option>
+                )}
+                {form.type && !typeIsAllowed && (
+                  <option value={form.type}>{typeName(tenantTypes.configuration, form.type)}</option>
+                )}
+                {unitTypes.map((t) => (
+                  <option key={t.typeCode} value={t.typeCode}>
+                    {t.name}
                   </option>
                 ))}
               </select>
+              {(fieldErrors.type || tenantTypes.error) && (
+                <p className="mt-1 text-xs text-red-600">{fieldErrors.type || tenantTypes.error}</p>
+              )}
             </div>
             <div className="mb-4">
               <label htmlFor="parentUnitId" className="mb-1.5 block text-sm font-medium">
-                Parent Unit
+                Parent {labels.unit}
               </label>
               <select
                 id="parentUnitId"
@@ -311,7 +337,7 @@ export function UnitFormPage() {
                 onChange={(e) => set('parentUnitId')(e.target.value)}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
               >
-                <option value="">None (root unit)</option>
+                <option value="">None (top level)</option>
                 {units
                   .filter((u) => u.id !== unitId)
                   .map((u) => (

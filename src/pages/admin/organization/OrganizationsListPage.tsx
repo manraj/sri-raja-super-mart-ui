@@ -10,6 +10,10 @@ import {
   StatusMessage,
 } from '../../../components/common'
 import { ADMIN_ROUTES } from '../../../constants/admin'
+import { useAuth } from '../../../features/auth/AuthContext'
+import { canCreateOrganization } from '../../../features/organization/organizationAccess'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
+import { typeName, useTenantConfiguration } from '../../../features/organization/useTenantConfiguration'
 import {
   changeOrganizationStatus,
   listOrganizations,
@@ -21,10 +25,15 @@ import type {
 } from '../../../integrations/backend/organization/organization.types'
 import { BackendApiError } from '../../../integrations/backend'
 import { formatDate } from '../../../utils/formatDate'
-import { friendlyApiError, labelEnum } from '../../../utils/organizationLabels'
+import { friendlyApiError } from '../../../utils/organizationLabels'
 
 export function OrganizationsListPage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
+  const { configuration } = useTenantConfiguration(user?.tenantId)
+  const labels = useNodeLabels()
+  const organizationWord = labels.organization.toLowerCase()
+  const organizationsWord = labels.organizations.toLowerCase()
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<OrganizationStatus | ''>('')
@@ -49,12 +58,12 @@ export function OrganizationsListPage() {
       setError(
         err instanceof BackendApiError
           ? friendlyApiError(err.message, err.status)
-          : 'Unable to load organizations.',
+          : `Unable to load ${organizationsWord}.`,
       )
     } finally {
       setLoading(false)
     }
-  }, [page, search, status])
+  }, [page, search, status, organizationsWord])
 
   useEffect(() => {
     void load()
@@ -66,10 +75,10 @@ export function OrganizationsListPage() {
     return data.items.filter((item) => item.type === type)
   }, [data, type])
 
-  const parentName = (id: string | null) => {
-    if (!id || !data) return '—'
-    return data.items.find((o) => o.id === id)?.name ?? '—'
-  }
+  const typeOptions = useMemo(
+    () => [...new Set((data?.items ?? []).map((org) => org.type))],
+    [data],
+  )
 
   const toggleStatus = async (org: Organization) => {
     const next = org.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
@@ -77,8 +86,8 @@ export function OrganizationsListPage() {
     if (
       !window.confirm(
         next === 'INACTIVE'
-          ? 'This organization will become inactive. Existing data will remain available.'
-          : 'Activate this organization?',
+          ? `This ${organizationWord} will become inactive. Existing data will remain available.`
+          : `Activate this ${organizationWord}?`,
       )
     ) {
       return
@@ -86,13 +95,13 @@ export function OrganizationsListPage() {
     setMessage('')
     try {
       await changeOrganizationStatus(org.id, next)
-      setMessage(`Organization ${verb}d.`)
+      setMessage(`${labels.organization} ${verb}d.`)
       await load()
     } catch (err) {
       setMessage(
         err instanceof BackendApiError
           ? friendlyApiError(err.message, err.status)
-          : `Unable to ${verb} organization.`,
+          : `Unable to ${verb} ${organizationWord}.`,
       )
     }
   }
@@ -103,18 +112,20 @@ export function OrganizationsListPage() {
     <>
       <PageSeo page="adminOrganizations" />
       <AdminPageHeader
-        title="Organizations"
-        description="Manage store organizations and related structure."
+        title={labels.organizations}
+        description={`Manage ${organizationsWord} and their structure.`}
         breadcrumbs={[
           { label: 'Admin', to: ADMIN_ROUTES.ROOT },
-          { label: 'Organization', to: ADMIN_ROUTES.ORGANIZATION },
-          { label: 'Organizations' },
+          { label: labels.area, to: ADMIN_ROUTES.ORGANIZATION },
+          { label: labels.organizations },
         ]}
         actions={
-          <PrimaryButton
-            label="Add Organization"
-            onClick={() => navigate(ADMIN_ROUTES.ORGANIZATION_NEW)}
-          />
+          canCreateOrganization(user) ? (
+            <PrimaryButton
+              label={`Add ${labels.organization}`}
+              onClick={() => navigate(ADMIN_ROUTES.ORGANIZATION_NEW)}
+            />
+          ) : undefined
         }
       />
 
@@ -148,9 +159,9 @@ export function OrganizationsListPage() {
             className="rounded-lg border border-line px-3 py-2 text-sm"
           >
             <option value="">All types</option>
-            {['COMPANY', 'INSTITUTION', 'BUSINESS', 'PARTNER', 'CLIENT', 'OTHER'].map((t) => (
+            {typeOptions.map((t) => (
               <option key={t} value={t}>
-                {labelEnum(t)}
+                {typeName(configuration, t)}
               </option>
             ))}
           </select>
@@ -166,11 +177,11 @@ export function OrganizationsListPage() {
       {error && <StatusMessage message={error} type="error" />}
 
       <CardContainer>
-        {loading && <p className="text-sm text-text-secondary">Loading organizations…</p>}
+        {loading && <p className="text-sm text-text-secondary">Loading {organizationsWord}…</p>}
         {isEmpty && (
           <EmptyState
-            title="No organizations yet"
-            description="Create your store organization to manage staff, units, and locations."
+            title={`No ${organizationsWord} yet`}
+            description={`Add a ${organizationWord} to manage its staff, ${labels.units.toLowerCase()} and locations.`}
           />
         )}
         {!loading && items.length > 0 && (
@@ -178,10 +189,9 @@ export function OrganizationsListPage() {
             <table className="min-w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-line text-text-secondary">
-                  <th className="px-2 py-3 font-semibold">Organization</th>
+                  <th className="px-2 py-3 font-semibold">{labels.organization}</th>
                   <th className="px-2 py-3 font-semibold">Code</th>
                   <th className="px-2 py-3 font-semibold">Type</th>
-                  <th className="px-2 py-3 font-semibold">Parent</th>
                   <th className="px-2 py-3 font-semibold">Status</th>
                   <th className="px-2 py-3 font-semibold">Updated</th>
                   <th className="px-2 py-3 font-semibold">Actions</th>
@@ -194,8 +204,7 @@ export function OrganizationsListPage() {
                       {org.displayName || org.name}
                     </td>
                     <td className="px-2 py-3">{org.organizationCode}</td>
-                    <td className="px-2 py-3">{labelEnum(org.type)}</td>
-                    <td className="px-2 py-3">{parentName(org.parentOrganizationId)}</td>
+                    <td className="px-2 py-3">{typeName(configuration, org.type)}</td>
                     <td className="px-2 py-3">
                       <EntityStatusBadge status={org.status} />
                     </td>

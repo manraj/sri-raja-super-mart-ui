@@ -9,6 +9,7 @@ import {
   StatusMessage,
 } from '../../../components/common'
 import { ADMIN_ROUTES } from '../../../constants/admin'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import { useOrganizationDefaults } from '../../../features/organization/useOrganizationDefaults'
 import {
   getLocation,
@@ -34,6 +35,7 @@ export function LocationDetailPage() {
   const { locationId } = useParams()
   const navigate = useNavigate()
   const ctx = useOrganizationDefaults()
+  const labels = useNodeLabels()
   const [location, setLocation] = useState<Location | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -103,7 +105,7 @@ export function LocationDetailPage() {
         description="Location details and regional settings."
         breadcrumbs={[
           { label: 'Admin', to: ADMIN_ROUTES.ROOT },
-          { label: 'Organization', to: ADMIN_ROUTES.ORGANIZATION },
+          { label: labels.area, to: ADMIN_ROUTES.ORGANIZATION },
           { label: 'Locations', to: ADMIN_ROUTES.LOCATIONS },
           { label: location?.name ?? 'Details' },
         ]}
@@ -148,7 +150,7 @@ export function LocationDetailPage() {
                 <dd className="font-medium">{labelEnum(location.type)}</dd>
               </div>
               <div>
-                <dt className="text-text-secondary">Organization</dt>
+                <dt className="text-text-secondary">{labels.organization}</dt>
                 <dd className="font-medium">{orgName}</dd>
               </div>
               <div>

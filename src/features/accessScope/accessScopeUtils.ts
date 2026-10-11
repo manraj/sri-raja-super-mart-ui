@@ -1,39 +1,18 @@
 import type { AccessScopeEntry } from '../../integrations/backend'
 import type { AccessScope, AccessScopeLevel, AuthUser } from '../../types/user'
 import { PLATFORM_ROLES } from '../auth/accessControl'
+import { DEFAULT_NODE_LABELS } from '../organization/nodeLabels'
 
-export const SCOPE_LEVEL_LABELS: Record<AccessScopeLevel, string> = {
-  PLATFORM: 'Platform',
-  TENANT: 'Tenant',
-  ORGANIZATION: 'Organization',
-  ORGANIZATION_UNIT: 'Store',
-}
+/** Only used when a scope arrives without names; pages show tenant-aware words from `useNodeLabels`. */
+const FALLBACK_LEVEL_NAMES = DEFAULT_NODE_LABELS.levelLabel
 
 const LEVEL_ORDER: AccessScopeLevel[] = ['PLATFORM', 'TENANT', 'ORGANIZATION', 'ORGANIZATION_UNIT']
-
-const ROLE_LABELS: Record<string, string> = {
-  [PLATFORM_ROLES.SUPER_ADMIN]: 'Super admin',
-  [PLATFORM_ROLES.TENANT_ADMIN]: 'Tenant admin',
-  [PLATFORM_ROLES.ORG_ADMIN]: 'Organization admin',
-  [PLATFORM_ROLES.ORG_MANAGER]: 'Organization manager',
-  [PLATFORM_ROLES.ORG_UNIT_ADMIN]: 'Store admin',
-  [PLATFORM_ROLES.ECOM_ADMIN]: 'Ecommerce admin',
-  [PLATFORM_ROLES.ECOM_MANAGER]: 'Ecommerce manager',
-  [PLATFORM_ROLES.STAFF]: 'Staff',
-  [PLATFORM_ROLES.USER]: 'Customer',
-}
-
-export const ROLE_CODES = Object.keys(ROLE_LABELS)
 
 export const PLATFORM_SCOPE: AccessScope = { level: 'PLATFORM' }
 
 export type ScopeCrumb = { level: AccessScopeLevel; label: string }
 
 export type ScopeOption = { scope: AccessScope; roles: string[] }
-
-export function roleLabel(roleCode: string): string {
-  return ROLE_LABELS[roleCode] ?? roleCode
-}
 
 /** Anyone with a role besides the customer role works in levels and sees the switcher. */
 export function hasAdminRole(user: AuthUser | null | undefined): boolean {
@@ -58,13 +37,16 @@ export function activeScopeOf(user: AuthUser | null | undefined): AccessScope {
 }
 
 export function scopeTrail(scope: AccessScope): ScopeCrumb[] {
-  const trail: ScopeCrumb[] = [{ level: 'PLATFORM', label: SCOPE_LEVEL_LABELS.PLATFORM }]
-  if (scope.tenantId) trail.push({ level: 'TENANT', label: scope.tenantName || SCOPE_LEVEL_LABELS.TENANT })
+  const trail: ScopeCrumb[] = [{ level: 'PLATFORM', label: FALLBACK_LEVEL_NAMES('PLATFORM') }]
+  if (scope.tenantId) trail.push({ level: 'TENANT', label: scope.tenantName || FALLBACK_LEVEL_NAMES('TENANT') })
   if (scope.organizationId) {
-    trail.push({ level: 'ORGANIZATION', label: scope.organizationName || SCOPE_LEVEL_LABELS.ORGANIZATION })
+    trail.push({ level: 'ORGANIZATION', label: scope.organizationName || FALLBACK_LEVEL_NAMES('ORGANIZATION') })
   }
   if (scope.organizationUnitId) {
-    trail.push({ level: 'ORGANIZATION_UNIT', label: scope.organizationUnitName || SCOPE_LEVEL_LABELS.ORGANIZATION_UNIT })
+    trail.push({
+      level: 'ORGANIZATION_UNIT',
+      label: scope.organizationUnitName || FALLBACK_LEVEL_NAMES('ORGANIZATION_UNIT'),
+    })
   }
   return trail
 }

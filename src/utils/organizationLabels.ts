@@ -2,27 +2,7 @@ import type {
   ApplicationCode,
   LocationType,
   OrganizationMemberType,
-  OrganizationType,
-  OrganizationUnitType,
 } from '../integrations/backend/organization/organization.types'
-
-export const ORGANIZATION_TYPES: OrganizationType[] = [
-  'COMPANY',
-  'INSTITUTION',
-  'BUSINESS',
-  'PARTNER',
-  'CLIENT',
-  'OTHER',
-]
-
-export const UNIT_TYPES: OrganizationUnitType[] = [
-  'BUSINESS_UNIT',
-  'DIVISION',
-  'DEPARTMENT',
-  'TEAM',
-  'BRANCH',
-  'OTHER',
-]
 
 export const MEMBER_TYPES: OrganizationMemberType[] = [
   'OWNER',
@@ -71,6 +51,7 @@ export function labelEnum(value: string): string {
 
 export function friendlyApiError(message: string, status?: number): string {
   const lower = message.toLowerCase()
+  if (lower.includes('in use')) return message
   if (status === 409 || lower.includes('already exists') || lower.includes('duplicate')) {
     if (lower.includes('code')) return 'An item with this code already exists.'
     return 'This record already exists.'

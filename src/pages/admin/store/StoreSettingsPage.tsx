@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { AdminPageHeader } from '../../../components/admin/organization/AdminPageHeader'
-import { ChooseScopePrompt } from '../../../components/admin/scope/ChooseScopePrompt'
 import { EnableOnlineStoreForm } from '../../../components/admin/store/EnableOnlineStoreForm'
+import { StorePicker } from '../../../components/admin/store/StorePicker'
 import { StoreSettingsForm } from '../../../components/admin/store/StoreSettingsForm'
 import { StoreStatusCard } from '../../../components/admin/store/StoreStatusCard'
-import { CardContainer, EmptyState, PageSeo, PrimaryButton, StatusMessage } from '../../../components/common'
+import { CardContainer, EmptyState, PageSeo, StatusMessage } from '../../../components/common'
 import { ADMIN_ROUTES } from '../../../constants/admin'
 import { useAuth } from '../../../features/auth/AuthContext'
 import { PLATFORM_ROLES, canAccess } from '../../../features/auth/accessControl'
@@ -14,51 +14,20 @@ import type { OnlineStore } from '../../../integrations/backend/ecommerce/store.
 const STORE_MANAGE_PERMISSION = 'ECOMMERCE_STORE_ADMIN_MANAGE'
 
 export function StoreSettingsPage() {
-  const { user, switchScope } = useAuth()
-  const { stores, currentStore, activeStoreId, canViewStores, loading, error, refresh, replaceStore } =
+  const { user } = useAuth()
+  const { currentStore, activeStoreId, canViewStores, loading, error, refresh, replaceStore } =
     useAdminStoreContext()
-  const [showEnableForm, setShowEnableForm] = useState(false)
   const [notice, setNotice] = useState('')
 
-  const canEnable = canAccess(user, {
+  const canManage = canAccess(user, {
     roles: [PLATFORM_ROLES.SUPER_ADMIN, PLATFORM_ROLES.TENANT_ADMIN, PLATFORM_ROLES.ORG_ADMIN],
     permissions: [STORE_MANAGE_PERMISSION],
   })
-  const canManage = canAccess(user, {
-    roles: [
-      PLATFORM_ROLES.SUPER_ADMIN,
-      PLATFORM_ROLES.TENANT_ADMIN,
-      PLATFORM_ROLES.ORG_ADMIN,
-      PLATFORM_ROLES.ORG_UNIT_ADMIN,
-    ],
-    permissions: [STORE_MANAGE_PERMISSION],
-  })
-  const enabledStoreIds = stores.map((store) => store.storeId)
 
-  /** Settings belong to one store, so the session moves into the newly enabled store. */
   const onEnabled = async (store: OnlineStore) => {
-    setShowEnableForm(false)
-    if (store.storeId === activeStoreId) {
-      await refresh()
-    } else {
-      const switchError = await switchScope({ organizationUnitId: store.storeId })
-      if (switchError) {
-        await refresh()
-        setNotice(`${store.displayName} is enabled. Switch to it to manage its settings.`)
-        return
-      }
-    }
+    await refresh()
     setNotice(`${store.displayName} is enabled and closed. Review the settings, then open it for customers.`)
   }
-
-  const enableForm = (
-    <EnableOnlineStoreForm
-      enabledStoreIds={enabledStoreIds}
-      initialUnitId={currentStore ? undefined : (activeStoreId ?? undefined)}
-      onEnabled={(store) => void onEnabled(store)}
-      onCancel={currentStore || !activeStoreId ? () => setShowEnableForm(false) : undefined}
-    />
-  )
 
   const renderBody = () => {
     if (!canViewStores) {
@@ -69,15 +38,7 @@ export function StoreSettingsPage() {
       )
     }
     if (!activeStoreId) {
-      return (
-        <>
-          {showEnableForm && enableForm}
-          <ChooseScopePrompt
-            title="Choose a store"
-            description="Online store settings belong to one store. Switch to the store you want to manage."
-          />
-        </>
-      )
+      return <StorePicker description="Online store settings belong to one store." />
     }
     if (loading) {
       return (
@@ -94,27 +55,28 @@ export function StoreSettingsPage() {
       )
     }
     if (!currentStore) {
-      return canEnable ? (
-        enableForm
+      return canManage ? (
+        <EnableOnlineStoreForm
+          organizationId={activeStoreId}
+          defaultName={user?.scope?.organizationName ?? ''}
+          onEnabled={(store) => void onEnabled(store)}
+        />
       ) : (
         <CardContainer>
           <EmptyState
             title="Online store not enabled"
-            description="This store is not selling online yet. Ask your organization admin to enable it."
+            description="This store is not selling online yet. Ask your store admin to enable it."
           />
         </CardContainer>
       )
     }
     return (
       <>
-        {showEnableForm && enableForm}
         <StoreStatusCard store={currentStore} canManage={canManage} onChanged={replaceStore} />
         <StoreSettingsForm store={currentStore} canManage={canManage} onSaved={replaceStore} />
       </>
     )
   }
-
-  const showEnableAction = canEnable && canViewStores && !showEnableForm && (Boolean(currentStore) || !activeStoreId)
 
   return (
     <>
@@ -123,18 +85,6 @@ export function StoreSettingsPage() {
         title="Online Store Settings"
         description="Customer-facing name, contact details, delivery charges and payment options for the current store."
         breadcrumbs={[{ label: 'Admin', to: ADMIN_ROUTES.ROOT }, { label: 'Online Store' }]}
-        actions={
-          showEnableAction ? (
-            <PrimaryButton
-              label={currentStore ? 'Enable Another Store' : 'Enable Online Store'}
-              variant="secondary"
-              onClick={() => {
-                setNotice('')
-                setShowEnableForm(true)
-              }}
-            />
-          ) : undefined
-        }
       />
       <StatusMessage message={notice} />
       {renderBody()}

@@ -16,7 +16,6 @@ export interface AdminCategory {
   childCount: number
   productCount: number
   originOrganizationId?: string | null
-  originStoreId?: string | null
   canEdit: boolean
   createdBy?: string | null
   createdDate?: string | null

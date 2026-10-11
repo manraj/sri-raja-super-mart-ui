@@ -1,9 +1,6 @@
 import { useEffect, useRef } from 'react'
-import {
-  SCOPE_LEVEL_LABELS,
-  roleLabel,
-  scopeTrail,
-} from '../../../features/accessScope/accessScopeUtils'
+import { scopeTrail } from '../../../features/accessScope/accessScopeUtils'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import type {
   AdminUser,
   AdminUserAssignment,
@@ -45,6 +42,7 @@ export function UserDetailDialog({
   onChangeStatus,
 }: UserDetailDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const { levelLabel, roleLabel } = useNodeLabels()
   const open = user !== null
   const isSelf = user?.id === currentUserId
   const canManage = manageableRoleCodes.size > 0 && !isSelf
@@ -154,7 +152,7 @@ export function UserDetailDialog({
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
-                        {SCOPE_LEVEL_LABELS[assignment.scope.level]}
+                        {levelLabel(assignment.scope.level)}
                       </span>
                       {canManage && manageableRoleCodes.has(assignment.roleCode) && (
                         <button

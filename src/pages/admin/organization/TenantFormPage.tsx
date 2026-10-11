@@ -9,6 +9,7 @@ import {
   StatusMessage,
 } from '../../../components/common'
 import { ADMIN_ROUTES } from '../../../constants/admin'
+import { useNodeTypeCatalog } from '../../../features/organization/useNodeTypeCatalog'
 import {
   createTenant,
   getTenant,
@@ -23,6 +24,8 @@ type FormState = {
   name: string
   displayName: string
   status: TenantStatus
+  /** Empty until chosen; the first business domain is used by default. */
+  businessDomainCode: string
   timezone: string
   defaultLocale: string
 }
@@ -32,6 +35,7 @@ const emptyForm: FormState = {
   name: '',
   displayName: '',
   status: 'ACTIVE',
+  businessDomainCode: '',
   timezone: 'Asia/Kolkata',
   defaultLocale: 'en-IN',
 }
@@ -46,6 +50,8 @@ export function TenantFormPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof FormState, string>>>({})
+  const catalog = useNodeTypeCatalog()
+  const effectiveDomain = form.businessDomainCode || catalog.domains[0]?.code || ''
 
   const isDirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(initial), [form, initial])
   useBlocker(({ currentLocation, nextLocation }) => {
@@ -63,6 +69,7 @@ export function TenantFormPage() {
           name: tenant.name,
           displayName: tenant.displayName ?? '',
           status: tenant.status,
+          businessDomainCode: tenant.businessDomainCode ?? '',
           timezone: tenant.timezone ?? '',
           defaultLocale: tenant.defaultLocale ?? '',
         }
@@ -108,6 +115,7 @@ export function TenantFormPage() {
           name: form.name.trim(),
           displayName: form.displayName.trim() || undefined,
           status: form.status,
+          businessDomainCode: effectiveDomain || undefined,
           timezone: form.timezone.trim() || undefined,
           defaultLocale: form.defaultLocale.trim() || undefined,
         })
@@ -194,6 +202,34 @@ export function TenantFormPage() {
               placeholder="en-IN"
             />
           </CardContainer>
+
+          {!isEdit && (
+            <CardContainer className="mb-6">
+              <h2 className="mb-4 text-lg font-semibold">Business Domain</h2>
+              {catalog.error && <StatusMessage message={catalog.error} type="error" />}
+              <select
+                id="businessDomainCode"
+                aria-label="Business domain"
+                value={effectiveDomain}
+                onChange={(e) => set('businessDomainCode')(e.target.value)}
+                disabled={catalog.loading || catalog.domains.length === 0}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
+              >
+                {!effectiveDomain && (
+                  <option value="">{catalog.loading ? 'Loading domains…' : 'Platform default'}</option>
+                )}
+                {catalog.domains.map((domain) => (
+                  <option key={domain.code} value={domain.code}>
+                    {domain.name}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-text-secondary">
+                {catalog.domains.find((d) => d.code === effectiveDomain)?.description ??
+                  'Sets the starting types (for example Store and Section). You can change them on the tenant page.'}
+              </p>
+            </CardContainer>
+          )}
 
           {!isEdit && (
             <CardContainer className="mb-6">

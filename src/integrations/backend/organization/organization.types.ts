@@ -1,20 +1,9 @@
 export type TenantStatus = 'ACTIVE' | 'INACTIVE' | 'SUSPENDED'
 export type OrganizationStatus = 'ACTIVE' | 'INACTIVE'
-export type OrganizationType =
-  | 'COMPANY'
-  | 'INSTITUTION'
-  | 'BUSINESS'
-  | 'PARTNER'
-  | 'CLIENT'
-  | 'OTHER'
 export type OrganizationUnitStatus = 'ACTIVE' | 'INACTIVE'
-export type OrganizationUnitType =
-  | 'BUSINESS_UNIT'
-  | 'DIVISION'
-  | 'DEPARTMENT'
-  | 'TEAM'
-  | 'BRANCH'
-  | 'OTHER'
+export type NodeLevel = 'ORGANIZATION' | 'ORGANIZATION_UNIT'
+/** Capability that makes an organization type a store (D-10). */
+export const ONLINE_STORE_CAPABILITY = 'ONLINE_STORE'
 export type OrganizationMemberStatus = 'ACTIVE' | 'INACTIVE' | 'INVITED' | 'SUSPENDED'
 export type OrganizationMemberType =
   | 'OWNER'
@@ -44,6 +33,7 @@ export interface Tenant {
   name: string
   displayName: string | null
   status: TenantStatus
+  businessDomainCode: string | null
   timezone: string | null
   defaultLocale: string | null
   createdDate: string
@@ -51,15 +41,19 @@ export interface Tenant {
   version: number
 }
 
+/** Custom field values; definitions come later (D-10). */
+export type NodeAttributes = Record<string, unknown>
+
 export interface Organization {
   id: string
   tenantId: string
   organizationCode: string
   name: string
   displayName: string | null
-  type: OrganizationType
+  /** A type code allowed for the tenant, e.g. STORE. */
+  type: string
   status: OrganizationStatus
-  parentOrganizationId: string | null
+  attributes: NodeAttributes | null
   createdDate: string
   updatedDate: string | null
   version: number
@@ -70,10 +64,13 @@ export interface OrganizationUnit {
   tenantId: string
   organizationId: string
   parentUnitId: string | null
+  locationId: string | null
   unitCode: string
   name: string
-  type: OrganizationUnitType
+  /** A type code allowed for the tenant, e.g. SECTION. */
+  type: string
   status: OrganizationUnitStatus
+  attributes: NodeAttributes | null
   createdDate: string
   updatedDate: string | null
   version: number
@@ -81,7 +78,7 @@ export interface OrganizationUnit {
 
 export interface OrganizationUnitTreeNode extends Omit<
   OrganizationUnit,
-  'createdDate' | 'updatedDate' | 'version'
+  'createdDate' | 'updatedDate' | 'version' | 'attributes'
 > {
   children: OrganizationUnitTreeNode[]
 }
@@ -137,6 +134,7 @@ export interface CreateTenantPayload {
   name: string
   displayName?: string
   status?: TenantStatus
+  businessDomainCode?: string
   timezone?: string
   defaultLocale?: string
 }
@@ -153,16 +151,14 @@ export interface CreateOrganizationPayload {
   organizationCode: string
   name: string
   displayName?: string
-  type: OrganizationType
+  type: string
   status?: OrganizationStatus
-  parentOrganizationId?: string
 }
 
 export interface UpdateOrganizationPayload {
   name: string
   displayName?: string
-  type: OrganizationType
-  parentOrganizationId?: string | null
+  type: string
 }
 
 export interface CreateOrganizationUnitPayload {
@@ -171,14 +167,53 @@ export interface CreateOrganizationUnitPayload {
   parentUnitId?: string
   unitCode: string
   name: string
-  type: OrganizationUnitType
+  type: string
   status?: OrganizationUnitStatus
 }
 
 export interface UpdateOrganizationUnitPayload {
   parentUnitId?: string | null
   name: string
-  type: OrganizationUnitType
+  type: string
+}
+
+/** Platform catalog: a business domain is a starter template of node types. */
+export interface BusinessDomain {
+  code: string
+  name: string
+  description: string | null
+  typeCodes: string[]
+}
+
+export interface NodeType {
+  code: string
+  level: NodeLevel
+  name: string
+  pluralName: string
+  capabilities: string[]
+}
+
+/** A type the tenant allows; `name` / `pluralName` already include the tenant's label overrides. */
+export interface TenantNodeType {
+  typeCode: string
+  level: NodeLevel
+  name: string
+  pluralName: string
+  label: string | null
+  pluralLabel: string | null
+  capabilities: string[]
+}
+
+export interface TenantConfiguration {
+  tenantId: string
+  businessDomainCode: string
+  types: TenantNodeType[]
+}
+
+export interface UpdateTenantConfigurationPayload {
+  businessDomainCode: string
+  /** Omit to apply the business domain's template. */
+  types?: { typeCode: string; label?: string; pluralLabel?: string }[]
 }
 
 export interface CreateOrganizationMemberPayload {

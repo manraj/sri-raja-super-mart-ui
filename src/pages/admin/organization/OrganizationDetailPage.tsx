@@ -9,6 +9,8 @@ import {
   StatusMessage,
 } from '../../../components/common'
 import { ADMIN_ROUTES } from '../../../constants/admin'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
+import { typeName, useTenantConfiguration } from '../../../features/organization/useTenantConfiguration'
 import {
   getOrganization,
   listLocationsByOrganization,
@@ -18,7 +20,7 @@ import {
 import type { Organization } from '../../../integrations/backend/organization/organization.types'
 import { BackendApiError } from '../../../integrations/backend'
 import { formatDateTime } from '../../../utils/formatDate'
-import { friendlyApiError, labelEnum } from '../../../utils/organizationLabels'
+import { friendlyApiError } from '../../../utils/organizationLabels'
 
 export function OrganizationDetailPage() {
   const { organizationId } = useParams()
@@ -27,6 +29,9 @@ export function OrganizationDetailPage() {
   const [counts, setCounts] = useState({ units: 0, members: 0, locations: 0 })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const labels = useNodeLabels()
+  const organizationWord = labels.organization.toLowerCase()
+  const { configuration } = useTenantConfiguration(org?.tenantId)
 
   useEffect(() => {
     if (!organizationId) return
@@ -49,33 +54,33 @@ export function OrganizationDetailPage() {
         setError(
           err instanceof BackendApiError
             ? friendlyApiError(err.message, err.status)
-            : 'Unable to load organization.',
+            : `Unable to load ${organizationWord}.`,
         )
       })
       .finally(() => setLoading(false))
-  }, [organizationId])
+  }, [organizationId, organizationWord])
 
   return (
     <>
       <PageSeo page="adminOrganizationDetail" />
       <AdminPageHeader
-        title={org ? org.displayName || org.name : 'Organization'}
-        description="Organization details and related summaries."
+        title={org ? org.displayName || org.name : labels.organization}
+        description={`${labels.organization} details and related summaries.`}
         breadcrumbs={[
           { label: 'Admin', to: ADMIN_ROUTES.ROOT },
-          { label: 'Organization', to: ADMIN_ROUTES.ORGANIZATION },
-          { label: 'Organizations', to: ADMIN_ROUTES.ORGANIZATIONS },
+          { label: labels.area, to: ADMIN_ROUTES.ORGANIZATION },
+          { label: labels.organizations, to: ADMIN_ROUTES.ORGANIZATIONS },
           { label: org ? org.displayName || org.name : 'Details' },
         ]}
         actions={
           org ? (
             <>
               <PrimaryButton
-                label="Edit Organization"
+                label={`Edit ${labels.organization}`}
                 onClick={() => navigate(ADMIN_ROUTES.organizationEdit(org.id))}
               />
               <PrimaryButton
-                label="Add Unit"
+                label={`Add ${labels.unit}`}
                 onClick={() =>
                   navigate(`${ADMIN_ROUTES.UNIT_NEW}?organizationId=${org.id}`)
                 }
@@ -123,7 +128,7 @@ export function OrganizationDetailPage() {
               </div>
               <div>
                 <dt className="text-text-secondary">Type</dt>
-                <dd className="font-medium">{labelEnum(org.type)}</dd>
+                <dd className="font-medium">{typeName(configuration, org.type)}</dd>
               </div>
               <div>
                 <dt className="text-text-secondary">Created</dt>
@@ -138,7 +143,7 @@ export function OrganizationDetailPage() {
 
           <div className="mb-6 grid gap-4 sm:grid-cols-3">
             {[
-              { label: 'Organization Units', value: counts.units, to: ADMIN_ROUTES.UNITS },
+              { label: labels.units, value: counts.units, to: ADMIN_ROUTES.UNITS },
               { label: 'Members', value: counts.members, to: ADMIN_ROUTES.MEMBERS },
               { label: 'Locations', value: counts.locations, to: ADMIN_ROUTES.LOCATIONS },
             ].map((card) => (

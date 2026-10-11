@@ -10,6 +10,7 @@ import {
   StatusMessage,
 } from '../../../components/common'
 import { ADMIN_ROUTES } from '../../../constants/admin'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import { useOrganizationDefaults } from '../../../features/organization/useOrganizationDefaults'
 import {
   listOrganizationMembers,
@@ -29,6 +30,7 @@ import { friendlyApiError, labelEnum } from '../../../utils/organizationLabels'
 export function MembersListPage() {
   const navigate = useNavigate()
   const ctx = useOrganizationDefaults()
+  const labels = useNodeLabels()
   const [page, setPage] = useState(0)
   const [organizationId, setOrganizationId] = useState('')
   const [memberType, setMemberType] = useState('')
@@ -140,10 +142,10 @@ export function MembersListPage() {
       <PageSeo page="adminMembers" />
       <AdminPageHeader
         title="Staff & Members"
-        description="People associated with your store organization."
+        description={`People associated with your ${labels.organization.toLowerCase()}.`}
         breadcrumbs={[
           { label: 'Admin', to: ADMIN_ROUTES.ROOT },
-          { label: 'Organization', to: ADMIN_ROUTES.ORGANIZATION },
+          { label: labels.area, to: ADMIN_ROUTES.ORGANIZATION },
           { label: 'Members' },
         ]}
         actions={
@@ -168,7 +170,7 @@ export function MembersListPage() {
             }}
             className="rounded-lg border border-line px-3 py-2 text-sm"
           >
-            <option value="">All organizations</option>
+            <option value="">All {labels.organizations.toLowerCase()}</option>
             {ctx.organizations.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.displayName || o.name}
@@ -211,7 +213,7 @@ export function MembersListPage() {
           <div>
             <EmptyState
               title="No members yet"
-              description="Add staff or members to your organization."
+              description={`Add staff or members to your ${labels.organization.toLowerCase()}.`}
             />
             <div className="mt-4 flex justify-center">
               <PrimaryButton label="Add Member" onClick={() => navigate(ADMIN_ROUTES.MEMBER_NEW)} />
@@ -226,8 +228,8 @@ export function MembersListPage() {
                   <th className="px-2 py-3 font-semibold">Member</th>
                   <th className="px-2 py-3 font-semibold">User ID</th>
                   <th className="px-2 py-3 font-semibold">Member Type</th>
-                  <th className="px-2 py-3 font-semibold">Organization</th>
-                  <th className="px-2 py-3 font-semibold">Organization Unit</th>
+                  <th className="px-2 py-3 font-semibold">{labels.organization}</th>
+                  <th className="px-2 py-3 font-semibold">{labels.unit}</th>
                   <th className="px-2 py-3 font-semibold">Status</th>
                   <th className="px-2 py-3 font-semibold">Joined</th>
                   <th className="px-2 py-3 font-semibold">Actions</th>

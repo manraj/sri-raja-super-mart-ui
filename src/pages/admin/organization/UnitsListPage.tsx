@@ -10,7 +10,13 @@ import {
   StatusMessage,
 } from '../../../components/common'
 import { ADMIN_ROUTES } from '../../../constants/admin'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import { useOrganizationDefaults } from '../../../features/organization/useOrganizationDefaults'
+import {
+  typeName,
+  typesAtLevel,
+  useTenantConfiguration,
+} from '../../../features/organization/useTenantConfiguration'
 import {
   getOrganizationUnitTree,
   listOrganizationUnits,
@@ -22,14 +28,16 @@ import type {
 } from '../../../integrations/backend/organization/organization.types'
 import { BackendApiError } from '../../../integrations/backend'
 import { formatDate } from '../../../utils/formatDate'
-import { friendlyApiError, labelEnum } from '../../../utils/organizationLabels'
+import { friendlyApiError } from '../../../utils/organizationLabels'
 
 function UnitTreeNodeView({
   node,
   depth,
+  typeLabel,
 }: {
   node: OrganizationUnitTreeNode
   depth: number
+  typeLabel: (typeCode: string) => string
 }) {
   const [open, setOpen] = useState(true)
   const hasChildren = node.children.length > 0
@@ -55,7 +63,7 @@ function UnitTreeNodeView({
         <div className="min-w-0 flex-1">
           <p className="font-medium text-text-primary">{node.name}</p>
           <p className="text-xs text-text-secondary">
-            {node.unitCode} · {labelEnum(node.type)}
+            {node.unitCode} · {typeLabel(node.type)}
           </p>
         </div>
         <EntityStatusBadge status={node.status} />
@@ -76,7 +84,7 @@ function UnitTreeNodeView({
       </div>
       {open &&
         node.children.map((child) => (
-          <UnitTreeNodeView key={child.id} node={child} depth={depth + 1} />
+          <UnitTreeNodeView key={child.id} node={child} depth={depth + 1} typeLabel={typeLabel} />
         ))}
     </div>
   )
@@ -85,6 +93,11 @@ function UnitTreeNodeView({
 export function UnitsListPage() {
   const navigate = useNavigate()
   const ctx = useOrganizationDefaults()
+  const labels = useNodeLabels()
+  const { configuration } = useTenantConfiguration(ctx.tenant?.id)
+  const unitTypes = typesAtLevel(configuration, 'ORGANIZATION_UNIT')
+  const typeLabel = (typeCode: string) => typeName(configuration, typeCode)
+  const addUnitLabel = `Add ${labels.unit}`
   const [view, setView] = useState<'tree' | 'list'>('tree')
   const [organizationId, setOrganizationId] = useState('')
   const [search, setSearch] = useState('')
@@ -124,12 +137,12 @@ export function UnitsListPage() {
       setError(
         err instanceof BackendApiError
           ? friendlyApiError(err.message, err.status)
-          : 'Unable to load organization units.',
+          : `Unable to load ${labels.units.toLowerCase()}.`,
       )
     } finally {
       setLoading(false)
     }
-  }, [organizationId, view])
+  }, [organizationId, view, labels.units])
 
   useEffect(() => {
     void load()
@@ -166,16 +179,16 @@ export function UnitsListPage() {
     <>
       <PageSeo page="adminUnits" />
       <AdminPageHeader
-        title="Organization Units"
-        description="Departments, teams, branches, and other hierarchical units."
+        title={labels.units}
+        description={`The ${labels.units.toLowerCase()} inside each ${labels.organization.toLowerCase()}, shown as a hierarchy.`}
         breadcrumbs={[
           { label: 'Admin', to: ADMIN_ROUTES.ROOT },
-          { label: 'Organization', to: ADMIN_ROUTES.ORGANIZATION },
-          { label: 'Organization Units' },
+          { label: labels.area, to: ADMIN_ROUTES.ORGANIZATION },
+          { label: labels.units },
         ]}
         actions={
           <PrimaryButton
-            label="Add Organization Unit"
+            label={addUnitLabel}
             onClick={() =>
               navigate(
                 organizationId
@@ -194,7 +207,7 @@ export function UnitsListPage() {
             onChange={(e) => setOrganizationId(e.target.value)}
             className="rounded-lg border border-line px-3 py-2 text-sm"
           >
-            <option value="">Select organization</option>
+            <option value="">Select {labels.organization.toLowerCase()}</option>
             {ctx.organizations.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.displayName || o.name}
@@ -232,9 +245,9 @@ export function UnitsListPage() {
                 className="rounded-lg border border-line px-3 py-2 text-sm"
               >
                 <option value="">All types</option>
-                {['BUSINESS_UNIT', 'DIVISION', 'DEPARTMENT', 'TEAM', 'BRANCH', 'OTHER'].map((t) => (
-                  <option key={t} value={t}>
-                    {labelEnum(t)}
+                {unitTypes.map((t) => (
+                  <option key={t.typeCode} value={t.typeCode}>
+                    {t.name}
                   </option>
                 ))}
               </select>
@@ -255,22 +268,24 @@ export function UnitsListPage() {
       {error && <StatusMessage message={error} type="error" />}
 
       <CardContainer>
-        {loading && <p className="text-sm text-text-secondary">Loading units…</p>}
+        {loading && (
+          <p className="text-sm text-text-secondary">Loading {labels.units.toLowerCase()}…</p>
+        )}
         {!organizationId && !loading && (
           <EmptyState
-            title="Select an organization"
-            description="Choose an organization to view its unit hierarchy."
+            title={`Select a ${labels.organization.toLowerCase()}`}
+            description={`Choose a ${labels.organization.toLowerCase()} to view its ${labels.units.toLowerCase()}.`}
           />
         )}
         {isEmpty && (
           <div>
             <EmptyState
-              title="No organization units yet"
-              description="Create departments, teams, branches, or other organizational units."
+              title={`No ${labels.units.toLowerCase()} yet`}
+              description={`Add the ${labels.units.toLowerCase()} you want to manage separately.`}
             />
             <div className="mt-4 flex justify-center">
               <PrimaryButton
-                label="Add Organization Unit"
+                label={addUnitLabel}
                 onClick={() =>
                   navigate(
                     organizationId
@@ -286,7 +301,7 @@ export function UnitsListPage() {
         {!loading && view === 'tree' && tree.length > 0 && (
           <div>
             {tree.map((node) => (
-              <UnitTreeNodeView key={node.id} node={node} depth={0} />
+              <UnitTreeNodeView key={node.id} node={node} depth={0} typeLabel={typeLabel} />
             ))}
           </div>
         )}
@@ -296,11 +311,11 @@ export function UnitsListPage() {
             <table className="min-w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-line text-text-secondary">
-                  <th className="px-2 py-3 font-semibold">Unit Name</th>
+                  <th className="px-2 py-3 font-semibold">Name</th>
                   <th className="px-2 py-3 font-semibold">Code</th>
                   <th className="px-2 py-3 font-semibold">Type</th>
-                  <th className="px-2 py-3 font-semibold">Organization</th>
-                  <th className="px-2 py-3 font-semibold">Parent Unit</th>
+                  <th className="px-2 py-3 font-semibold">{labels.organization}</th>
+                  <th className="px-2 py-3 font-semibold">Parent</th>
                   <th className="px-2 py-3 font-semibold">Status</th>
                   <th className="px-2 py-3 font-semibold">Updated</th>
                   <th className="px-2 py-3 font-semibold">Actions</th>
@@ -311,7 +326,7 @@ export function UnitsListPage() {
                   <tr key={unit.id} className="border-b border-line/70">
                     <td className="px-2 py-3 font-medium">{unit.name}</td>
                     <td className="px-2 py-3">{unit.unitCode}</td>
-                    <td className="px-2 py-3">{labelEnum(unit.type)}</td>
+                    <td className="px-2 py-3">{typeLabel(unit.type)}</td>
                     <td className="px-2 py-3">{orgName(unit.organizationId)}</td>
                     <td className="px-2 py-3">{parentName(unit.parentUnitId)}</td>
                     <td className="px-2 py-3">

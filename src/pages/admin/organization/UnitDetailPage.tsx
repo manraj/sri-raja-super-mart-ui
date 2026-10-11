@@ -9,20 +9,25 @@ import {
   StatusMessage,
 } from '../../../components/common'
 import { ADMIN_ROUTES } from '../../../constants/admin'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import { useOrganizationDefaults } from '../../../features/organization/useOrganizationDefaults'
+import { typeName, useTenantConfiguration } from '../../../features/organization/useTenantConfiguration'
 import { getOrganizationUnit } from '../../../integrations/backend/organization/organizationApi'
 import type { OrganizationUnit } from '../../../integrations/backend/organization/organization.types'
 import { BackendApiError } from '../../../integrations/backend'
 import { formatDateTime } from '../../../utils/formatDate'
-import { friendlyApiError, labelEnum } from '../../../utils/organizationLabels'
+import { friendlyApiError } from '../../../utils/organizationLabels'
 
 export function UnitDetailPage() {
   const { unitId } = useParams()
   const navigate = useNavigate()
   const ctx = useOrganizationDefaults()
+  const labels = useNodeLabels()
   const [unit, setUnit] = useState<OrganizationUnit | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const { configuration } = useTenantConfiguration(unit?.tenantId)
+  const unitWord = labels.unit.toLowerCase()
 
   useEffect(() => {
     if (!unitId) return
@@ -33,11 +38,11 @@ export function UnitDetailPage() {
         setError(
           err instanceof BackendApiError
             ? friendlyApiError(err.message, err.status)
-            : 'Unable to load organization unit.',
+            : `Unable to load ${unitWord}.`,
         )
       })
       .finally(() => setLoading(false))
-  }, [unitId])
+  }, [unitId, unitWord])
 
   const orgName =
     ctx.organizations.find((o) => o.id === unit?.organizationId)?.displayName ||
@@ -48,12 +53,12 @@ export function UnitDetailPage() {
     <>
       <PageSeo page="adminUnitDetail" />
       <AdminPageHeader
-        title={unit?.name ?? 'Organization Unit'}
-        description="Unit details within the organization hierarchy."
+        title={unit?.name ?? labels.unit}
+        description={`${labels.unit} details within the ${labels.organization.toLowerCase()} hierarchy.`}
         breadcrumbs={[
           { label: 'Admin', to: ADMIN_ROUTES.ROOT },
-          { label: 'Organization', to: ADMIN_ROUTES.ORGANIZATION },
-          { label: 'Organization Units', to: ADMIN_ROUTES.UNITS },
+          { label: labels.area, to: ADMIN_ROUTES.ORGANIZATION },
+          { label: labels.units, to: ADMIN_ROUTES.UNITS },
           { label: unit?.name ?? 'Details' },
         ]}
         actions={
@@ -64,7 +69,7 @@ export function UnitDetailPage() {
                 onClick={() => navigate(ADMIN_ROUTES.unitEdit(unit.id))}
               />
               <PrimaryButton
-                label="Add Child Unit"
+                label={`Add Child ${labels.unit}`}
                 variant="secondary"
                 onClick={() =>
                   navigate(
@@ -96,10 +101,10 @@ export function UnitDetailPage() {
           <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-text-secondary">Type</dt>
-              <dd className="font-medium">{labelEnum(unit.type)}</dd>
+              <dd className="font-medium">{typeName(configuration, unit.type)}</dd>
             </div>
             <div>
-              <dt className="text-text-secondary">Organization</dt>
+              <dt className="text-text-secondary">{labels.organization}</dt>
               <dd className="font-medium">
                 <Link className="text-primary" to={ADMIN_ROUTES.organizationDetail(unit.organizationId)}>
                   {orgName}

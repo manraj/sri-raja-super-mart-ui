@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { AdminPageHeader } from '../../../components/admin/organization/AdminPageHeader'
 import { EntityStatusBadge } from '../../../components/admin/organization/EntityStatusBadge'
 import { TenantApplicationsPanel } from '../../../components/admin/organization/TenantApplicationsPanel'
+import { TenantTypesPanel } from '../../../components/admin/organization/TenantTypesPanel'
 import {
   CardContainer,
   PageSeo,
@@ -12,6 +13,9 @@ import {
 import { ADMIN_ROUTES } from '../../../constants/admin'
 import { useAuth } from '../../../features/auth/AuthContext'
 import { canManageApplications } from '../../../features/organization/applicationAccess'
+import { buildNodeLabels } from '../../../features/organization/nodeLabels'
+import { canCreateOrganization, canEditTenantTypes } from '../../../features/organization/organizationAccess'
+import { useTenantConfiguration } from '../../../features/organization/useTenantConfiguration'
 import {
   getTenant,
   listLocations,
@@ -35,6 +39,8 @@ export function TenantDetailPage() {
   })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const { configuration } = useTenantConfiguration(tenantId)
+  const labels = buildNodeLabels(configuration, false)
 
   useEffect(() => {
     if (!tenantId) return
@@ -82,11 +88,13 @@ export function TenantDetailPage() {
                 label="Edit Tenant"
                 onClick={() => navigate(ADMIN_ROUTES.tenantEdit(tenant.id))}
               />
-              <PrimaryButton
-                label="Add Organization"
-                variant="secondary"
-                onClick={() => navigate(ADMIN_ROUTES.ORGANIZATION_NEW)}
-              />
+              {canCreateOrganization(user) && (
+                <PrimaryButton
+                  label={`Add ${labels.organization}`}
+                  variant="secondary"
+                  onClick={() => navigate(ADMIN_ROUTES.ORGANIZATION_NEW)}
+                />
+              )}
             </>
           ) : undefined
         }
@@ -131,7 +139,7 @@ export function TenantDetailPage() {
 
           <div className="grid gap-4 sm:grid-cols-3">
             {[
-              { label: 'Organizations', value: counts.organizations },
+              { label: labels.organizations, value: counts.organizations },
               { label: 'Members', value: counts.members },
               { label: 'Locations', value: counts.locations },
             ].map((card) => (
@@ -141,6 +149,11 @@ export function TenantDetailPage() {
               </CardContainer>
             ))}
           </div>
+
+          <section className="mt-8">
+            <h2 className="mb-4 text-lg font-semibold text-text-primary">Business Domain &amp; Types</h2>
+            <TenantTypesPanel tenantId={tenant.id} canEdit={canEditTenantTypes(user)} />
+          </section>
 
           <section className="mt-8">
             <h2 className="mb-4 text-lg font-semibold text-text-primary">Applications</h2>

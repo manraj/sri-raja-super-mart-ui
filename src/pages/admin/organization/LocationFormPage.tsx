@@ -9,6 +9,7 @@ import {
   StatusMessage,
 } from '../../../components/common'
 import { ADMIN_ROUTES } from '../../../constants/admin'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import { useOrganizationDefaults } from '../../../features/organization/useOrganizationDefaults'
 import {
   createLocation,
@@ -60,6 +61,7 @@ export function LocationFormPage() {
   const isEdit = Boolean(locationId)
   const navigate = useNavigate()
   const ctx = useOrganizationDefaults()
+  const labels = useNodeLabels()
   const [form, setForm] = useState<FormState>(emptyForm)
   const [initial, setInitial] = useState<FormState>(emptyForm)
   const [loading, setLoading] = useState(isEdit)
@@ -124,7 +126,7 @@ export function LocationFormPage() {
   const validate = () => {
     const next: Partial<Record<keyof FormState, string>> = {}
     if (!form.tenantId) next.tenantId = 'Tenant is required.'
-    if (!form.organizationId) next.organizationId = 'Organization is required.'
+    if (!form.organizationId) next.organizationId = `${labels.organization} is required.`
     if (!isEdit && !form.locationCode.trim()) next.locationCode = 'Location code is required.'
     if (!form.name.trim()) next.name = 'Name is required.'
     setFieldErrors(next)
@@ -193,7 +195,7 @@ export function LocationFormPage() {
         description="Register a store, warehouse, branch, or office location."
         breadcrumbs={[
           { label: 'Admin', to: ADMIN_ROUTES.ROOT },
-          { label: 'Organization', to: ADMIN_ROUTES.ORGANIZATION },
+          { label: labels.area, to: ADMIN_ROUTES.ORGANIZATION },
           { label: 'Locations', to: ADMIN_ROUTES.LOCATIONS },
           { label: isEdit ? 'Edit' : 'New' },
         ]}
@@ -236,7 +238,7 @@ export function LocationFormPage() {
                 )}
                 <div className="mb-4">
                   <label htmlFor="organizationId" className="mb-1.5 block text-sm font-medium">
-                    Organization
+                    {labels.organization}
                   </label>
                   <select
                     id="organizationId"
@@ -251,7 +253,7 @@ export function LocationFormPage() {
                     }}
                     className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
                   >
-                    <option value="">Select organization</option>
+                    <option value="">Select {labels.organization.toLowerCase()}</option>
                     {ctx.organizations.map((o) => (
                       <option key={o.id} value={o.id}>
                         {o.displayName || o.name}

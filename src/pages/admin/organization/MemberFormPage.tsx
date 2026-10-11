@@ -9,6 +9,7 @@ import {
   StatusMessage,
 } from '../../../components/common'
 import { ADMIN_ROUTES } from '../../../constants/admin'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import { useOrganizationDefaults } from '../../../features/organization/useOrganizationDefaults'
 import {
   createOrganizationMember,
@@ -83,6 +84,7 @@ export function MemberFormPage() {
   const isEdit = Boolean(memberId)
   const navigate = useNavigate()
   const ctx = useOrganizationDefaults()
+  const labels = useNodeLabels()
   const [form, setForm] = useState<FormState>(emptyForm)
   const [initial, setInitial] = useState<FormState>(emptyForm)
   const [units, setUnits] = useState<OrganizationUnit[]>([])
@@ -151,7 +153,7 @@ export function MemberFormPage() {
   const validate = () => {
     const next: Partial<Record<keyof FormState, string>> = {}
     if (!form.tenantId) next.tenantId = 'Tenant is required.'
-    if (!form.organizationId) next.organizationId = 'Organization is required.'
+    if (!form.organizationId) next.organizationId = `${labels.organization} is required.`
     if (!isEdit && !form.userId.trim()) next.userId = 'User ID is required.'
     if (!form.memberType) next.memberType = 'Member type is required.'
     setFieldErrors(next)
@@ -203,10 +205,10 @@ export function MemberFormPage() {
       <PageSeo page={isEdit ? 'adminMemberEdit' : 'adminMemberNew'} />
       <AdminPageHeader
         title={isEdit ? 'Edit Membership' : 'Add Member'}
-        description="Associate a user with an organization and optional unit."
+        description={`Associate a user with a ${labels.organization.toLowerCase()} and an optional ${labels.unit.toLowerCase()}.`}
         breadcrumbs={[
           { label: 'Admin', to: ADMIN_ROUTES.ROOT },
-          { label: 'Organization', to: ADMIN_ROUTES.ORGANIZATION },
+          { label: labels.area, to: ADMIN_ROUTES.ORGANIZATION },
           { label: 'Members', to: ADMIN_ROUTES.MEMBERS },
           { label: isEdit ? 'Edit' : 'New' },
         ]}
@@ -234,7 +236,7 @@ export function MemberFormPage() {
             {!isEdit && (
               <div className="mb-4">
                 <label htmlFor="organizationId" className="mb-1.5 block text-sm font-medium">
-                  Organization
+                  {labels.organization}
                 </label>
                 <select
                   id="organizationId"
@@ -250,7 +252,7 @@ export function MemberFormPage() {
                   }}
                   className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
                 >
-                  <option value="">Select organization</option>
+                  <option value="">Select {labels.organization.toLowerCase()}</option>
                   {ctx.organizations.map((o) => (
                     <option key={o.id} value={o.id}>
                       {o.displayName || o.name}
@@ -264,7 +266,7 @@ export function MemberFormPage() {
             )}
             <div className="mb-4">
               <label htmlFor="organizationUnitId" className="mb-1.5 block text-sm font-medium">
-                Organization Unit
+                {labels.unit}
               </label>
               <select
                 id="organizationUnitId"

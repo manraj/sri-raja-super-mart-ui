@@ -1,17 +1,14 @@
 import { useAuth } from '../../../features/auth/AuthContext'
 import { useAccessScopeSwitcher } from '../../../features/accessScope/AccessScopeSwitcherContext'
-import {
-  SCOPE_LEVEL_LABELS,
-  activeScopeOf,
-  hasAdminRole,
-  scopeTrail,
-} from '../../../features/accessScope/accessScopeUtils'
+import { activeScopeOf, hasAdminRole, scopeTrail } from '../../../features/accessScope/accessScopeUtils'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import { classNames } from '../../../utils/classNames'
 
-/** "Working in: Platform › Tenant › Organization › Store" with a button that opens the level switcher. */
+/** "Working in: Platform › Tenant › Store › Section" with a button that opens the level switcher. */
 export function ScopeContextBar() {
   const { user } = useAuth()
   const { openSwitcher } = useAccessScopeSwitcher()
+  const { levelLabel } = useNodeLabels()
 
   if (!hasAdminRole(user)) return null
 
@@ -35,7 +32,7 @@ export function ScopeContextBar() {
                     </span>
                   )}
                   <span
-                    title={`${SCOPE_LEVEL_LABELS[crumb.level]}: ${crumb.label}`}
+                    title={`${levelLabel(crumb.level)}: ${crumb.label}`}
                     aria-current={isCurrent ? 'location' : undefined}
                     className={classNames(
                       'truncate',

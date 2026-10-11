@@ -1,4 +1,5 @@
-import { roleLabel, scopeName } from '../../../features/accessScope/accessScopeUtils'
+import { scopeName } from '../../../features/accessScope/accessScopeUtils'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import type { AdminUserAssignment } from '../../../integrations/backend/users/adminUser.types'
 
 type UserAccessChipsProps = {
@@ -8,6 +9,7 @@ type UserAccessChipsProps = {
 
 /** "Role · Place" chips, e.g. "Staff · Anna Nagar"; platform-wide roles show the role alone. */
 export function UserAccessChips({ assignments, maxVisible = 3 }: UserAccessChipsProps) {
+  const { roleLabel } = useNodeLabels()
   if (assignments.length === 0) return <span className="text-text-secondary">—</span>
 
   const visible = assignments.slice(0, maxVisible)

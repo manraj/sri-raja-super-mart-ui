@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { PrimaryButton, StatusMessage } from '../../common'
-import { roleLabel, scopeName, scopeTrail } from '../../../features/accessScope/accessScopeUtils'
+import { scopeName, scopeTrail } from '../../../features/accessScope/accessScopeUtils'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import { EMPTY_PLACE_SELECTION, placeFor, type PlaceSelection } from '../../../features/users/accessGrant'
 import { BackendApiError } from '../../../integrations/backend'
 import { assignUserRole, lookupAdminUser } from '../../../integrations/backend/users/adminUserApi'
@@ -29,6 +30,7 @@ function errorText(err: unknown, fallback: string): string {
 
 export function AddAccessDialog({ open, user, active, roles, currentUserId, onClose, onGranted }: AddAccessDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const { roleLabel } = useNodeLabels()
   const [identifier, setIdentifier] = useState('')
   const [found, setFound] = useState<AdminUser | null>(null)
   const [roleCode, setRoleCode] = useState('')

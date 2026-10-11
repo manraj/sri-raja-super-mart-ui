@@ -19,10 +19,10 @@ import { friendlyApiError } from '../../../utils/organizationLabels'
 
 function CategoryMetaPanel({ category }: { category: AdminCategory }) {
   const { stores, currentStore } = useAdminStoreContext()
-  const originStoreName = category.originStoreId
-    ? [...stores, ...(currentStore ? [currentStore] : [])].find((s) => s.storeId === category.originStoreId)
+  const originStoreName = category.originOrganizationId
+    ? [...stores, ...(currentStore ? [currentStore] : [])].find((s) => s.storeId === category.originOrganizationId)
         ?.displayName ?? 'Another store'
-    : 'Organization-wide'
+    : 'Tenant-wide'
 
   const rows: Array<[string, string]> = [
     ['Path', category.path],

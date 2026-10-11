@@ -9,11 +9,11 @@ import type { OnlineStore } from '../../integrations/backend/ecommerce/store.typ
 const STORE_LIST_SIZE = 200
 
 type AdminStoreContextValue = {
-  /** Online stores the user can see (names, "enable another store"). */
+  /** Online stores the user can see (store names in catalog and pricing views). */
   stores: OnlineStore[]
   /** Online store of the store the session works in; null above store level or when not enabled yet. */
   currentStore: OnlineStore | null
-  /** Store (organization unit) of the active access level, null above store level. */
+  /** Store (organization, D-10) of the active access level, null above store level. */
   activeStoreId: string | null
   canViewStores: boolean
   loading: boolean
@@ -38,7 +38,7 @@ async function loadCurrentStore(activeStoreId: string | null): Promise<OnlineSto
 export function AdminStoreProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
   const userId = user?.userId ?? null
-  const activeStoreId = user?.organizationUnitId ?? null
+  const activeStoreId = user?.organizationId ?? null
   const isLocked = isStoreScopedUser(user)
   const canViewStores =
     hasApplication(user, 'ECOMMERCE') && canAccess(user, { permissions: ['ECOMMERCE_STORE_ADMIN_VIEW'] })

@@ -9,27 +9,32 @@ import {
   StatusMessage,
 } from '../../../components/common'
 import { ADMIN_ROUTES } from '../../../constants/admin'
+import { useAuth } from '../../../features/auth/AuthContext'
+import { canCreateOrganization } from '../../../features/organization/organizationAccess'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import { useOrganizationDefaults } from '../../../features/organization/useOrganizationDefaults'
+import {
+  typeName,
+  typesAtLevel,
+  useTenantConfiguration,
+} from '../../../features/organization/useTenantConfiguration'
 import {
   createOrganization,
   getOrganization,
   updateOrganization,
 } from '../../../integrations/backend/organization/organizationApi'
-import type {
-  OrganizationStatus,
-  OrganizationType,
-} from '../../../integrations/backend/organization/organization.types'
+import type { OrganizationStatus } from '../../../integrations/backend/organization/organization.types'
 import { BackendApiError } from '../../../integrations/backend'
-import { friendlyApiError, labelEnum, ORGANIZATION_TYPES } from '../../../utils/organizationLabels'
+import { friendlyApiError } from '../../../utils/organizationLabels'
 
 type FormState = {
   tenantId: string
   organizationCode: string
   name: string
   displayName: string
-  type: OrganizationType
+  /** Empty until chosen; the tenant's first organization type is used by default. */
+  type: string
   status: OrganizationStatus
-  parentOrganizationId: string
 }
 
 const emptyForm: FormState = {
@@ -37,22 +42,28 @@ const emptyForm: FormState = {
   organizationCode: '',
   name: '',
   displayName: '',
-  type: 'BUSINESS',
+  type: '',
   status: 'ACTIVE',
-  parentOrganizationId: '',
 }
 
 export function OrganizationFormPage() {
   const { organizationId } = useParams()
   const isEdit = Boolean(organizationId)
   const navigate = useNavigate()
+  const { user } = useAuth()
   const ctx = useOrganizationDefaults()
+  const labels = useNodeLabels()
+  const organizationWord = labels.organization.toLowerCase()
   const [form, setForm] = useState<FormState>(emptyForm)
   const [initial, setInitial] = useState<FormState>(emptyForm)
   const [loading, setLoading] = useState(isEdit)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof FormState, string>>>({})
+  const tenantTypes = useTenantConfiguration(form.tenantId || null)
+  const organizationTypes = typesAtLevel(tenantTypes.configuration, 'ORGANIZATION')
+  const effectiveType = form.type || organizationTypes[0]?.typeCode || ''
+  const typeIsAllowed = organizationTypes.some((t) => t.typeCode === form.type)
 
   const isDirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(initial), [form, initial])
 
@@ -83,7 +94,6 @@ export function OrganizationFormPage() {
           displayName: org.displayName ?? '',
           type: org.type,
           status: org.status,
-          parentOrganizationId: org.parentOrganizationId ?? '',
         }
         setForm(next)
         setInitial(next)
@@ -92,18 +102,18 @@ export function OrganizationFormPage() {
         setError(
           err instanceof BackendApiError
             ? friendlyApiError(err.message, err.status)
-            : 'Unable to load organization.',
+            : `Unable to load ${organizationWord}.`,
         )
       })
       .finally(() => setLoading(false))
-  }, [organizationId])
+  }, [organizationId, organizationWord])
 
   const validate = (): boolean => {
     const next: Partial<Record<keyof FormState, string>> = {}
     if (!form.tenantId) next.tenantId = 'Tenant is required.'
-    if (!isEdit && !form.organizationCode.trim()) next.organizationCode = 'Organization code is required.'
+    if (!isEdit && !form.organizationCode.trim()) next.organizationCode = 'Code is required.'
     if (!form.name.trim()) next.name = 'Name is required.'
-    if (!form.type) next.type = 'Type is required.'
+    if (!effectiveType) next.type = 'Type is required.'
     setFieldErrors(next)
     return Object.keys(next).length === 0
   }
@@ -118,8 +128,7 @@ export function OrganizationFormPage() {
         await updateOrganization(organizationId, {
           name: form.name.trim(),
           displayName: form.displayName.trim() || undefined,
-          type: form.type,
-          parentOrganizationId: form.parentOrganizationId || null,
+          type: effectiveType,
         })
         setInitial(form)
         navigate(ADMIN_ROUTES.organizationDetail(organizationId))
@@ -129,9 +138,8 @@ export function OrganizationFormPage() {
           organizationCode: form.organizationCode.trim(),
           name: form.name.trim(),
           displayName: form.displayName.trim() || undefined,
-          type: form.type,
+          type: effectiveType,
           status: form.status,
-          parentOrganizationId: form.parentOrganizationId || undefined,
         })
         setInitial(form)
         navigate(ADMIN_ROUTES.organizationDetail(created.id))
@@ -140,7 +148,7 @@ export function OrganizationFormPage() {
       setError(
         err instanceof BackendApiError
           ? friendlyApiError(err.message, err.status)
-          : 'Unable to save organization.',
+          : `Unable to save ${organizationWord}.`,
       )
     } finally {
       setSaving(false)
@@ -152,16 +160,30 @@ export function OrganizationFormPage() {
     (value: string) =>
       setForm((prev) => ({ ...prev, [key]: value }))
 
+  const changeTenant = (tenantId: string) => setForm((prev) => ({ ...prev, tenantId, type: '' }))
+
+  if (!isEdit && !canCreateOrganization(user)) {
+    return (
+      <>
+        <PageSeo page="adminOrganizationNew" />
+        <StatusMessage
+          message={`Only tenant administrators can add ${labels.organizations.toLowerCase()}.`}
+          type="error"
+        />
+      </>
+    )
+  }
+
   return (
     <>
       <PageSeo page={isEdit ? 'adminOrganizationEdit' : 'adminOrganizationNew'} />
       <AdminPageHeader
-        title={isEdit ? 'Edit Organization' : 'Add Organization'}
-        description="Define the store organization and its place in the hierarchy."
+        title={`${isEdit ? 'Edit' : 'Add'} ${labels.organization}`}
+        description={`Define the ${organizationWord} and its type for this tenant.`}
         breadcrumbs={[
           { label: 'Admin', to: ADMIN_ROUTES.ROOT },
-          { label: 'Organization', to: ADMIN_ROUTES.ORGANIZATION },
-          { label: 'Organizations', to: ADMIN_ROUTES.ORGANIZATIONS },
+          { label: labels.area, to: ADMIN_ROUTES.ORGANIZATION },
+          { label: labels.organizations, to: ADMIN_ROUTES.ORGANIZATIONS },
           { label: isEdit ? 'Edit' : 'New' },
         ]}
       />
@@ -187,7 +209,7 @@ export function OrganizationFormPage() {
                   <select
                     id="tenantId"
                     value={form.tenantId}
-                    onChange={(e) => set('tenantId')(e.target.value)}
+                    onChange={(e) => changeTenant(e.target.value)}
                     className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
                   >
                     <option value="">Select tenant</option>
@@ -203,7 +225,7 @@ export function OrganizationFormPage() {
                 </div>
                 <FormField
                   id="organizationCode"
-                  label="Organization Code"
+                  label="Code"
                   value={form.organizationCode}
                   onChange={(e) => set('organizationCode')(e.target.value)}
                   error={fieldErrors.organizationCode}
@@ -231,44 +253,38 @@ export function OrganizationFormPage() {
           </CardContainer>
 
           <CardContainer className="mb-6">
-            <h2 className="mb-4 text-lg font-semibold text-text-primary">Structure</h2>
-            <div className="mb-4">
-              <label htmlFor="type" className="mb-1.5 block text-sm font-medium">
-                Organization Type
-              </label>
-              <select
-                id="type"
-                value={form.type}
-                onChange={(e) => set('type')(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
-              >
-                {ORGANIZATION_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {labelEnum(t)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="mb-4">
-              <label htmlFor="parentOrganizationId" className="mb-1.5 block text-sm font-medium">
-                Parent Organization
-              </label>
-              <select
-                id="parentOrganizationId"
-                value={form.parentOrganizationId}
-                onChange={(e) => set('parentOrganizationId')(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
-              >
-                <option value="">None</option>
-                {ctx.organizations
-                  .filter((o) => o.id !== organizationId)
-                  .map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.displayName || o.name}
+            <h2 className="mb-4 text-lg font-semibold text-text-primary">Type</h2>
+            {tenantTypes.error && <StatusMessage message={tenantTypes.error} type="error" />}
+            {tenantTypes.loading && <p className="text-sm text-text-secondary">Loading types…</p>}
+            {form.tenantId && !tenantTypes.loading && !tenantTypes.error && organizationTypes.length === 0 && (
+              <StatusMessage
+                message={`This tenant has no ${organizationWord} types yet. A platform admin sets them from the tenant's business domain.`}
+                type="error"
+              />
+            )}
+            {organizationTypes.length > 0 && (
+              <div className="mb-4">
+                <label htmlFor="type" className="mb-1.5 block text-sm font-medium">
+                  Type
+                </label>
+                <select
+                  id="type"
+                  value={effectiveType}
+                  onChange={(e) => set('type')(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
+                >
+                  {form.type && !typeIsAllowed && (
+                    <option value={form.type}>{typeName(tenantTypes.configuration, form.type)}</option>
+                  )}
+                  {organizationTypes.map((t) => (
+                    <option key={t.typeCode} value={t.typeCode}>
+                      {t.name}
                     </option>
                   ))}
-              </select>
-            </div>
+                </select>
+                {fieldErrors.type && <p className="mt-1 text-xs text-red-600">{fieldErrors.type}</p>}
+              </div>
+            )}
           </CardContainer>
 
           {!isEdit && (

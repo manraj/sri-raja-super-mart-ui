@@ -14,7 +14,9 @@ import { ADMIN_ROUTES } from '../../../constants/admin'
 import { canOpenAdminSection, type AdminSection } from '../../../features/accessScope/adminSections'
 import { useAuth } from '../../../features/auth/AuthContext'
 import { canManageApplications } from '../../../features/organization/applicationAccess'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import { useOrganizationDefaults } from '../../../features/organization/useOrganizationDefaults'
+import { typeName, useTenantConfiguration } from '../../../features/organization/useTenantConfiguration'
 import {
   listLocations,
   listOrganizationMembers,
@@ -28,6 +30,8 @@ export function OrganizationOverviewPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const ctx = useOrganizationDefaults()
+  const labels = useNodeLabels()
+  const { configuration } = useTenantConfiguration(ctx.tenant?.id)
   const [counts, setCounts] = useState({
     members: 0,
     locations: 0,
@@ -76,17 +80,17 @@ export function OrganizationOverviewPage() {
     <>
       <PageSeo page="adminOrganizationOverview" />
       <AdminPageHeader
-        title="Organization"
-        description="Manage your store structure, staff, locations, and applications."
+        title={labels.area}
+        description="Manage your structure, staff, locations, and applications."
         breadcrumbs={[
           { label: 'Admin', to: ADMIN_ROUTES.ROOT },
-          { label: 'Organization' },
+          { label: labels.area },
         ]}
         actions={
           !needsOnboarding ? (
             <>
               <PrimaryButton
-                label="Edit Store Details"
+                label={`${labels.organization} Details`}
                 onClick={() => navigate(ADMIN_ROUTES.ORGANIZATION_STORE)}
               />
               {showMembers && (
@@ -106,7 +110,7 @@ export function OrganizationOverviewPage() {
 
       {ctx.loading && (
         <CardContainer>
-          <p className="text-sm text-text-secondary">Loading organization overview…</p>
+          <p className="text-sm text-text-secondary">Loading overview…</p>
         </CardContainer>
       )}
 
@@ -125,8 +129,8 @@ export function OrganizationOverviewPage() {
               </Link>
             </li>
             <li className="rounded-lg border border-line bg-surface px-4 py-3">
-              <span className="font-semibold">Step 2 — Create Store Organization</span>
-              <p className="mt-1 text-text-secondary">Add the primary organization for the store.</p>
+              <span className="font-semibold">Step 2 — Create the Store</span>
+              <p className="mt-1 text-text-secondary">Add the store under the tenant (an organization of type Store).</p>
             </li>
             <li className="rounded-lg border border-line bg-surface px-4 py-3">
               <span className="font-semibold">Step 3 — Add Primary Location</span>
@@ -148,7 +152,7 @@ export function OrganizationOverviewPage() {
         <ChooseScopePrompt
           className="mb-6"
           title="Choose a tenant"
-          description="The summary below covers one tenant. Switch to a tenant or organization to see its numbers."
+          description={`The summary below covers one tenant. Switch to a tenant or ${labels.organization.toLowerCase()} to see its numbers.`}
         />
       )}
 
@@ -159,7 +163,7 @@ export function OrganizationOverviewPage() {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
-                    Store
+                    {labels.organization}
                   </p>
                   <h2 className="mt-1 text-xl font-bold text-text-primary">
                     {ctx.organization.displayName || ctx.organization.name}
@@ -179,7 +183,9 @@ export function OrganizationOverviewPage() {
                 </div>
                 <div>
                   <dt className="text-text-secondary">Type</dt>
-                  <dd className="font-medium text-text-primary">{ctx.organization.type}</dd>
+                  <dd className="font-medium text-text-primary">
+                    {typeName(configuration, ctx.organization.type)}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-text-secondary">Tenant</dt>
@@ -194,10 +200,10 @@ export function OrganizationOverviewPage() {
           <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {(
               [
-                { label: 'Organization', value: ctx.organizations.length, to: ADMIN_ROUTES.ORGANIZATIONS, section: 'organizations' },
+                { label: labels.organizations, value: ctx.organizations.length, to: ADMIN_ROUTES.ORGANIZATIONS, section: 'organizations' },
                 { label: 'Active Members', value: counts.members, to: ADMIN_ROUTES.MEMBERS, section: 'members' },
                 { label: 'Locations', value: counts.locations, to: ADMIN_ROUTES.LOCATIONS, section: 'locations' },
-                { label: 'Organization Units', value: counts.units, to: ADMIN_ROUTES.UNITS, section: 'units' },
+                { label: labels.units, value: counts.units, to: ADMIN_ROUTES.UNITS, section: 'units' },
                 { label: 'Enabled Applications', value: counts.apps, to: ADMIN_ROUTES.APPLICATIONS, section: 'applications' },
               ] satisfies { label: string; value: number; to: string; section: AdminSection }[]
             )
@@ -225,7 +231,7 @@ export function OrganizationOverviewPage() {
               )}
               {showUnits && (
                 <PrimaryButton
-                  label="Add Organization Unit"
+                  label={`Add ${labels.unit}`}
                   onClick={() => navigate(ADMIN_ROUTES.UNIT_NEW)}
                 />
               )}

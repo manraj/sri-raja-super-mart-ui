@@ -48,7 +48,7 @@ export function useOrganizationDefaults(): OrgContextDefaults {
       setTenants(tenantPage.items ?? [])
       setOrganizations(orgPage.items ?? [])
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load organization context.')
+      setError(err instanceof Error ? err.message : 'Unable to load your admin context.')
       setTenants([])
       setOrganizations([])
     } finally {

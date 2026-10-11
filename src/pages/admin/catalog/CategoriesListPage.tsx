@@ -182,7 +182,7 @@ export function CategoriesListPage() {
       <PageSeo page="adminCategories" />
       <AdminPageHeader
         title="Categories"
-        description="The shared category tree for every store in your organization."
+        description="The category tree shared by all your stores."
         breadcrumbs={[
           { label: 'Admin', to: ADMIN_ROUTES.ROOT },
           { label: 'Catalog' },

@@ -58,6 +58,8 @@ export const ADMIN_API = {
     members: '/organization/v1/organization-members',
     locations: '/organization/v1/locations',
     applications: '/organization/v1/tenant-applications',
+    businessDomains: '/organization/v1/business-domains',
+    nodeTypes: '/organization/v1/node-types',
   },
 } as const
 
@@ -65,20 +67,23 @@ export const STOREFRONT_API = {
   products: '/ecommerce/v1/products',
 } as const
 
+export type NavNodeLabel = 'area' | 'organizations' | 'units'
+
+/** `nodeLabel` replaces `label` with the tenant's word for that level (see `useNodeLabels`). */
 export const ADMIN_NAV_LINKS = [
   { to: ADMIN_ROUTES.CATEGORIES, label: 'Categories', section: 'categories' },
   { to: ADMIN_ROUTES.PRODUCTS, label: 'Products', section: 'products' },
   { to: ADMIN_ROUTES.STORE_PRICING, label: 'Pricing', section: 'pricing' },
   { to: ADMIN_ROUTES.STORE_SETTINGS, label: 'Online Store', section: 'onlineStore' },
   { to: ADMIN_ROUTES.USERS, label: 'Users', section: 'users' },
-  { to: ADMIN_ROUTES.ORGANIZATION, label: 'Organization', section: 'organization' },
+  { to: ADMIN_ROUTES.ORGANIZATION, label: 'Organization', section: 'organization', nodeLabel: 'area' },
 ] as const
 
 export const ORGANIZATION_NAV_LINKS = [
   { to: ADMIN_ROUTES.ORGANIZATION, label: 'Overview', section: 'organization', end: true },
-  { to: ADMIN_ROUTES.ORGANIZATION_STORE, label: 'Store', section: 'organization' },
-  { to: ADMIN_ROUTES.ORGANIZATIONS, label: 'Organizations', section: 'organizations' },
-  { to: ADMIN_ROUTES.UNITS, label: 'Organization Units', section: 'units' },
+  { to: ADMIN_ROUTES.ORGANIZATION_STORE, label: 'Details', section: 'organization' },
+  { to: ADMIN_ROUTES.ORGANIZATIONS, label: 'Organizations', section: 'organizations', nodeLabel: 'organizations' },
+  { to: ADMIN_ROUTES.UNITS, label: 'Units', section: 'units', nodeLabel: 'units' },
   { to: ADMIN_ROUTES.MEMBERS, label: 'Members', section: 'members' },
   { to: ADMIN_ROUTES.LOCATIONS, label: 'Locations', section: 'locations' },
   { to: ADMIN_ROUTES.APPLICATIONS, label: 'Applications', section: 'applications' },

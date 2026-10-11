@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AdminPageHeader } from '../../../components/admin/organization/AdminPageHeader'
 import { EntityStatusBadge } from '../../../components/admin/organization/EntityStatusBadge'
-import { ChooseScopePrompt } from '../../../components/admin/scope/ChooseScopePrompt'
+import { StorePicker } from '../../../components/admin/store/StorePicker'
 import {
   CardContainer,
   EmptyState,
@@ -11,6 +11,9 @@ import {
   StatusMessage,
 } from '../../../components/common'
 import { ADMIN_ROUTES } from '../../../constants/admin'
+import { useAuth } from '../../../features/auth/AuthContext'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
+import { canCreateOrganization } from '../../../features/organization/organizationAccess'
 import { useOrganizationDefaults } from '../../../features/organization/useOrganizationDefaults'
 import {
   listApplicationsByTenant,
@@ -27,7 +30,15 @@ import { APPLICATION_META, friendlyApiError, labelEnum } from '../../../utils/or
 
 export function StoreDetailsPage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const ctx = useOrganizationDefaults()
+  const labels = useNodeLabels()
+  const detailsTitle = `${labels.organization} Details`
+  const breadcrumbs = [
+    { label: 'Admin', to: ADMIN_ROUTES.ROOT },
+    { label: labels.area, to: ADMIN_ROUTES.ORGANIZATION },
+    { label: 'Details' },
+  ]
   const [primaryLocation, setPrimaryLocation] = useState<Location | null>(null)
   const [counts, setCounts] = useState({ units: 0, members: 0, locations: 0 })
   const [apps, setApps] = useState<TenantApplication[]>([])
@@ -61,7 +72,7 @@ export function StoreDetailsPage() {
         setError(
           err instanceof BackendApiError
             ? friendlyApiError(err.message, err.status)
-            : 'Unable to load store details.',
+            : 'Unable to load details.',
         )
       })
       .finally(() => setLoadingExtras(false))
@@ -72,7 +83,7 @@ export function StoreDetailsPage() {
       <>
         <PageSeo page="adminStore" />
         <CardContainer>
-          <p className="text-sm text-text-secondary">Loading store details…</p>
+          <p className="text-sm text-text-secondary">Loading details…</p>
         </CardContainer>
       </>
     )
@@ -83,32 +94,27 @@ export function StoreDetailsPage() {
       <>
         <PageSeo page="adminStore" />
         <AdminPageHeader
-          title="Store Details"
-          description="Simplified view of your current store organization."
-          breadcrumbs={[
-            { label: 'Admin', to: ADMIN_ROUTES.ROOT },
-            { label: 'Organization', to: ADMIN_ROUTES.ORGANIZATION },
-            { label: 'Store' },
-          ]}
+          title={detailsTitle}
+          description={`Simplified view of the ${labels.organization.toLowerCase()} you work in.`}
+          breadcrumbs={breadcrumbs}
         />
         {ctx.organizationChoiceNeeded ? (
-          <ChooseScopePrompt
-            title="Choose an organization"
-            description="Store details belong to one organization. Switch to the organization you want to see."
-          />
+          <StorePicker description={`Details belong to one ${labels.organization.toLowerCase()}.`} />
         ) : (
           <CardContainer>
             <EmptyState
-              title="No store organization yet"
-              description="Create a tenant and organization first, then return here for day-to-day store administration."
+              title={`No ${labels.organization.toLowerCase()} yet`}
+              description={`Create a tenant and a ${labels.organization.toLowerCase()} first, then return here for day-to-day administration.`}
             />
             <div className="mt-4 flex justify-center gap-3">
               <PrimaryButton label="Create Tenant" onClick={() => navigate(ADMIN_ROUTES.TENANT_NEW)} />
-              <PrimaryButton
-                label="Create Organization"
-                variant="secondary"
-                onClick={() => navigate(ADMIN_ROUTES.ORGANIZATION_NEW)}
-              />
+              {canCreateOrganization(user) && (
+                <PrimaryButton
+                  label={`Add ${labels.organization}`}
+                  variant="secondary"
+                  onClick={() => navigate(ADMIN_ROUTES.ORGANIZATION_NEW)}
+                />
+              )}
             </div>
           </CardContainer>
         )}
@@ -122,17 +128,13 @@ export function StoreDetailsPage() {
     <>
       <PageSeo page="adminStore" />
       <AdminPageHeader
-        title="Store Details"
-        description="Day-to-day administration for your ecommerce store."
-        breadcrumbs={[
-          { label: 'Admin', to: ADMIN_ROUTES.ROOT },
-          { label: 'Organization', to: ADMIN_ROUTES.ORGANIZATION },
-          { label: 'Store' },
-        ]}
+        title={detailsTitle}
+        description={`Day-to-day administration for your ${labels.organization.toLowerCase()}.`}
+        breadcrumbs={breadcrumbs}
         actions={
           <>
             <PrimaryButton
-              label="Edit Store"
+              label={`Edit ${labels.organization}`}
               onClick={() => navigate(ADMIN_ROUTES.organizationEdit(org.id))}
             />
             <PrimaryButton
@@ -160,7 +162,7 @@ export function StoreDetailsPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
-              Store Information
+              {labels.organization} Information
             </p>
             <h2 className="mt-1 text-xl font-bold text-text-primary">
               {org.displayName || org.name}
@@ -193,9 +195,9 @@ export function StoreDetailsPage() {
         </CardContainer>
 
         <CardContainer>
-          <h3 className="text-lg font-semibold">Organization Structure</h3>
+          <h3 className="text-lg font-semibold">Structure</h3>
           <p className="mt-2 text-3xl font-bold">{counts.units}</p>
-          <p className="text-sm text-text-secondary">organization units</p>
+          <p className="text-sm text-text-secondary">{labels.units.toLowerCase()}</p>
         </CardContainer>
 
         <CardContainer>

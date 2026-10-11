@@ -2,6 +2,7 @@ import { ADMIN_API } from '../../../constants/admin'
 import { backendRequest } from '../http/apiClient'
 import { requestPage } from '../http/pagination'
 import type {
+  BusinessDomain,
   CreateLocationPayload,
   CreateOrganizationMemberPayload,
   CreateOrganizationPayload,
@@ -10,6 +11,7 @@ import type {
   CreateTenantPayload,
   ListQuery,
   Location,
+  NodeType,
   Organization,
   OrganizationMember,
   OrganizationStatus,
@@ -19,11 +21,13 @@ import type {
   Tenant,
   TenantApplication,
   TenantApplicationStatus,
+  TenantConfiguration,
   TenantStatus,
   UpdateLocationPayload,
   UpdateOrganizationMemberPayload,
   UpdateOrganizationPayload,
   UpdateOrganizationUnitPayload,
+  UpdateTenantConfigurationPayload,
   UpdateTenantPayload,
 } from './organization.types'
 
@@ -78,6 +82,29 @@ export function listOrganizationsByTenant(tenantId: string): Promise<Organizatio
 
 export function listApplicationsByTenant(tenantId: string): Promise<TenantApplication[]> {
   return backendRequest(`${ADMIN_API.organization.tenants}/${tenantId}/applications`)
+}
+
+/* Node types and tenant configuration (D-10) */
+export function listBusinessDomains(): Promise<BusinessDomain[]> {
+  return backendRequest(ADMIN_API.organization.businessDomains)
+}
+
+export function listNodeTypes(): Promise<NodeType[]> {
+  return backendRequest(ADMIN_API.organization.nodeTypes)
+}
+
+export function getTenantConfiguration(tenantId: string): Promise<TenantConfiguration> {
+  return backendRequest(`${ADMIN_API.organization.tenants}/${tenantId}/node-types`)
+}
+
+export function updateTenantConfiguration(
+  tenantId: string,
+  payload: UpdateTenantConfigurationPayload,
+): Promise<TenantConfiguration> {
+  return backendRequest(`${ADMIN_API.organization.tenants}/${tenantId}/node-types`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  })
 }
 
 /* Organizations */

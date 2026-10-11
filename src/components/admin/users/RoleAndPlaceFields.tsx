@@ -1,4 +1,5 @@
-import { SCOPE_LEVEL_LABELS, roleLabel, scopeName } from '../../../features/accessScope/accessScopeUtils'
+import { scopeName } from '../../../features/accessScope/accessScopeUtils'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import { EMPTY_PLACE_SELECTION, placePickersFor, type PlaceSelection } from '../../../features/users/accessGrant'
 import type { GrantableRole } from '../../../integrations/backend/users/adminUser.types'
 import type { AccessScope } from '../../../types/user'
@@ -19,10 +20,10 @@ type RoleAndPlaceFieldsProps = {
 
 function isFixedPlace(active: AccessScope, role: GrantableRole): boolean {
   const pickers = placePickersFor(active, role.level)
-  return !pickers.tenant && !pickers.organization && !pickers.store
+  return !pickers.tenant && !pickers.organization && !pickers.unit
 }
 
-/** Role select plus the tenant / organization / store pickers the role's level still needs. */
+/** Role select plus the tenant / organization / unit pickers the role's level still needs. */
 export function RoleAndPlaceFields({
   active,
   roles,
@@ -33,6 +34,7 @@ export function RoleAndPlaceFields({
   onSelectionChange,
 }: RoleAndPlaceFieldsProps) {
   const role = roles.find((candidate) => candidate.roleCode === roleCode)
+  const { levelLabel, roleLabel } = useNodeLabels()
 
   return (
     <>
@@ -50,7 +52,7 @@ export function RoleAndPlaceFields({
           <option value="">Select a role…</option>
           {roles.map((candidate) => (
             <option key={candidate.roleCode} value={candidate.roleCode}>
-              {roleLabel(candidate.roleCode)} ({SCOPE_LEVEL_LABELS[candidate.level]} level)
+              {roleLabel(candidate.roleCode)} ({levelLabel(candidate.level)} level)
             </option>
           ))}
         </select>

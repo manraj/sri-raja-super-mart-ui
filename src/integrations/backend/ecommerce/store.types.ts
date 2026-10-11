@@ -1,10 +1,9 @@
 export type OnlineStoreStatus = 'OPEN' | 'CLOSED'
 
-/** Ecommerce profile of a store; `storeId` is the organization unit id. */
+/** Ecommerce profile of a store; `storeId` is the organization id (a store is an organization, D-10). */
 export interface OnlineStore {
   storeId: string
   tenantId: string
-  organizationId: string
   slug: string
   displayName: string
   phone: string | null
@@ -28,7 +27,7 @@ export interface OnlineStoreListQuery {
 }
 
 export interface EnableOnlineStorePayload {
-  organizationUnitId: string
+  organizationId: string
   slug?: string
   displayName?: string
   phone?: string

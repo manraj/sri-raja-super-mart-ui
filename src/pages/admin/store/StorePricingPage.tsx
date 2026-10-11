@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { AdminPageHeader } from '../../../components/admin/organization/AdminPageHeader'
-import { ChooseScopePrompt } from '../../../components/admin/scope/ChooseScopePrompt'
+import { StorePicker } from '../../../components/admin/store/StorePicker'
 import { StorePricingPanel } from '../../../components/admin/store/StorePricingPanel'
 import { CardContainer, EmptyState, PageSeo, StatusMessage } from '../../../components/common'
 import { ADMIN_ROUTES } from '../../../constants/admin'
@@ -21,7 +21,6 @@ export function StorePricingPage() {
       PLATFORM_ROLES.SUPER_ADMIN,
       PLATFORM_ROLES.TENANT_ADMIN,
       PLATFORM_ROLES.ORG_ADMIN,
-      PLATFORM_ROLES.ORG_UNIT_ADMIN,
       PLATFORM_ROLES.ECOM_ADMIN,
       PLATFORM_ROLES.ECOM_MANAGER,
     ],
@@ -37,12 +36,7 @@ export function StorePricingPage() {
       )
     }
     if (!activeStoreId) {
-      return (
-        <ChooseScopePrompt
-          title="Choose a store"
-          description="Prices are set per store. Switch to the store whose prices you want to edit."
-        />
-      )
+      return <StorePicker description="Prices are set per store." />
     }
     if (loading) {
       return (

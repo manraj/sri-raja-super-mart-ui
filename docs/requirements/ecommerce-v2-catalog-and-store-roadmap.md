@@ -80,10 +80,11 @@ duplicated user/organization entities**.
 |---|---|---|
 | SUPER_ADMIN | Any tenant (must pass `tenantId`) | Any |
 | TENANT_ADMIN | Own tenant | Any record in own tenant |
-| ORG_ADMIN | Own tenant | Records whose `origin_organization_id` ∈ own organizations |
-| ORG_UNIT_ADMIN (Store Admin), ECOM_ADMIN | Own tenant (origin = own store) | Records whose `origin_store_id` = own store |
-| ECOM_MANAGER | Products and items only | Products and items whose `origin_store_id` = own store |
-| STAFF, ORG_MANAGER | — | — (view only) |
+| ORG_ADMIN (Store admin), ECOM_ADMIN | Own tenant (origin = own store) | Records whose `origin_organization_id` = own store |
+| ECOM_MANAGER | Products and items only | Products and items whose `origin_organization_id` = own store |
+| ORG_UNIT_ADMIN, STAFF, ORG_MANAGER | — | — (view only) |
+
+Since D-10 a store is an organization, so `origin_organization_id` is the creating store.
 
 Everyone in the tenant with a catalog *view* permission can **read and use** every tenant category, product and item.
 
@@ -303,15 +304,16 @@ SUPER_ADMIN passes every role and permission check by design (central `AccessGua
 
 ### 5.2 Capability matrix
 
-✅ = allowed in scope · 👁 = view only · — = no access. "Own store" = JWT `organizationUnitId`.
+✅ = allowed in scope · 👁 = view only · — = no access. "Own store" = JWT `organizationId` (D-10: a store is an
+organization; ORG_ADMIN is the store admin).
 
-| Capability | SUPER | TENANT_ADMIN | ORG_ADMIN | ORG_UNIT_ADMIN (Store Admin) | ECOM_ADMIN | ECOM_MANAGER | STAFF | USER |
+| Capability | SUPER | TENANT_ADMIN | ORG_ADMIN (Store admin) | ORG_UNIT_ADMIN | ECOM_ADMIN | ECOM_MANAGER | STAFF | USER |
 |---|---|---|---|---|---|---|---|---|
-| Enable online store | ✅ all | ✅ tenant | ✅ own orgs | — | — | — | — | — |
-| Store settings | ✅ | ✅ | ✅ | ✅ own store | 👁 | 👁 | 👁 own store | — |
-| Categories | ✅ | ✅ | ✅ (D-4) | ✅ (D-4) | ✅ (D-4) | 👁 | 👁 | — |
-| Products and items | ✅ | ✅ | ✅ (D-4) | ✅ (D-4) | ✅ (D-4) | ✅ (D-4) | 👁 | — |
-| Store pricing | ✅ | ✅ tenant stores | ✅ org stores | ✅ own store | ✅ own store | ✅ own store | 👁 | — |
+| Enable online store | ✅ all | ✅ tenant | ✅ own store | — | — | — | — | — |
+| Store settings | ✅ | ✅ | ✅ own store | 👁 | 👁 | 👁 | 👁 own store | — |
+| Categories | ✅ | ✅ | ✅ (D-4) | 👁 | ✅ (D-4) | 👁 | 👁 | — |
+| Products and items | ✅ | ✅ | ✅ (D-4) | 👁 | ✅ (D-4) | ✅ (D-4) | 👁 | — |
+| Store pricing | ✅ | ✅ tenant stores | ✅ own store | 👁 | ✅ own store | ✅ own store | 👁 | — |
 | Inventory adjust | ✅ | ✅ | ✅ | ✅ own store | ✅ own store | ✅ own store | ✅ own store | — |
 | Orders (store) | ✅ | ✅ | ✅ | ✅ own store | ✅ own store | ✅ own store | ✅ status only | — |
 | Store users | ✅ | ✅ | ✅ | ✅ own store (no admin roles) | — | — | — | — |
@@ -322,7 +324,7 @@ SUPER_ADMIN passes every role and permission check by design (central `AccessGua
 | Data | Read filter | Write target |
 |---|---|---|
 | Tenant catalog | `tenant_id` = JWT tenant (SUPER: all, or `?tenantId=`) | JWT tenant; SUPER must send `tenantId` |
-| Store data | SUPER: all; TENANT_ADMIN: tenant; ORG_ADMIN: `organization_id ∈` JWT orgs; store roles: `store_id` = JWT unit | `storeId` path param validated with the same rule |
+| Store data | SUPER: all; TENANT_ADMIN: tenant; everyone else: `store_id ∈` JWT organizations (D-10) | `storeId` path param validated with the same rule |
 
 The admin UI uses a **store context**: the store of the session's active level (D-9).
 
@@ -747,34 +749,44 @@ deploy.
 
 ### Phase E — Organization model and fresh baseline (D-10)
 
-Order: E1 → E2 → E3 → E4, before Phase 5. All databases are reset once in E4.
+Order: E1 → E2 → E3a → E3b → E4, before Phase 5. All databases are reset once in E4.
 
 **Slice E1 – Types, domains and tenant configuration (organization-service)**
 
-- [ ] Squashed V1: `business_domains`, `node_types` + `node_type_capabilities`, `tenant_node_types` (allowed types and
+- [x] Squashed V1: `business_domains`, `node_types` + `node_type_capabilities`, `tenant_node_types` (allowed types and
   label overrides); seeds for Grocery / Retail and General, including a `STORE` organization type with `ONLINE_STORE`.
-- [ ] `tenants.business_domain_code`; organization and unit `type` become type codes validated against the tenant's
+- [x] `tenants.business_domain_code`; organization and unit `type` become type codes validated against the tenant's
   allowed types (enums removed); `attributes` JSON on organizations and units; `parent_organization_id` removed;
   nullable `location_id` on units.
-- [ ] APIs: SUPER_ADMIN manages a tenant's domain and allowed types (choosing a domain pre-fills them);
+- [x] APIs: SUPER_ADMIN manages a tenant's domain and allowed types (choosing a domain pre-fills them);
   `GET /v1/tenants/{tenantId}/node-types` for menus and labels.
 - [ ] Verify: creating a unit with a type the tenant does not allow returns 400; tests for each rule.
 
 **Slice E2 – Store = organization (ecommerce, orchestration, auth)**
 
-- [ ] Ecommerce squashed V1: `store_id` = organization id; `origin_store_id` removed; edit governance (D-4) by
+- [x] Ecommerce squashed V1: `store_id` = organization id; `origin_store_id` removed; edit governance (D-4) by
   organization.
-- [ ] Enabling an online store validates that the organization's type has `ONLINE_STORE`.
-- [ ] Auth squashed V1 (same roles and permissions); orchestration passes organization ids for stores.
+- [x] Enabling an online store validates that the organization's type has `ONLINE_STORE`.
+- [x] Auth squashed V1 (same roles and permissions); orchestration passes organization ids for stores.
 - [ ] Verify: a store admin at organization level lists items, edits prices and enables the online store.
 
-**Slice E3 – Store-first admin UI**
+**Slice E3a – Store pages at organization level (UI)**
 
-- [ ] Tenant form: business domain and allowed types with labels (SUPER_ADMIN).
-- [ ] Labels come from the tenant's types: "Store" / "Stores" instead of "Organization"; ORG_ADMIN shown as "Store admin".
-- [ ] Store pages use the active organization; a store admin lands in their store; a tenant admin with one store opens
-  it in one step.
-- [ ] "Add store" only for TENANT_ADMIN and SUPER_ADMIN; "Add unit" offers only the tenant's allowed unit types.
+- [x] Store pages use the active organization; a store admin lands in their store; a tenant admin with one store opens
+  it in one step (several stores: pick from a list).
+- [x] Enabling the online store enables the store in the session — no unit picker, no "Enable another store".
+- [x] "Add store" only for TENANT_ADMIN and SUPER_ADMIN; organization and unit forms offer only the tenant's allowed
+  types; the parent organization field is gone.
+- [x] A unit admin (ORG_UNIT_ADMIN) views catalog, pricing and store settings but cannot change them.
+- [ ] Verify: a store admin enables the online store and prices items without choosing a store; a tenant admin with
+  one store opens it in one click.
+
+**Slice E3b – Store labels and tenant types (UI)**
+
+- [x] Tenant form: business domain and allowed types with labels (SUPER_ADMIN). Domain is chosen on create; the tenant
+  page has a "Business Domain & Types" panel to change the domain, allowed types and label overrides.
+- [x] Labels come from the tenant's types: "Store" / "Stores" instead of "Organization"; ORG_ADMIN shown as "Store admin".
+  A level uses its type's name only when the tenant allows exactly one type there; otherwise "Organization" / "Unit".
 - [ ] Verify: as a store admin, the word "Organization" does not appear; categories, products and pricing work without
   choosing a store.
 

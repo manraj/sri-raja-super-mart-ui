@@ -9,12 +9,12 @@ export type PlaceSelection = {
 
 export const EMPTY_PLACE_SELECTION: PlaceSelection = { tenantId: '', organizationId: '', organizationUnitId: '' }
 
-/** Which of the tenant / organization / store pickers a role at `level` needs inside `active`. */
+/** Which of the tenant / organization / unit pickers a role at `level` needs inside `active`. */
 export function placePickersFor(active: AccessScope, level: AccessScopeLevel) {
   return {
     tenant: level !== 'PLATFORM' && !active.tenantId,
     organization: (level === 'ORGANIZATION' || level === 'ORGANIZATION_UNIT') && !active.organizationId,
-    store: level === 'ORGANIZATION_UNIT' && !active.organizationUnitId,
+    unit: level === 'ORGANIZATION_UNIT' && !active.organizationUnitId,
   }
 }
 

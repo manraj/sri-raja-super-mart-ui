@@ -1,9 +1,15 @@
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import type { ReactNode } from 'react'
-import { ADMIN_NAV_LINKS, ADMIN_ROUTES, ORGANIZATION_NAV_LINKS } from '../../../constants/admin'
+import {
+  ADMIN_NAV_LINKS,
+  ADMIN_ROUTES,
+  ORGANIZATION_NAV_LINKS,
+  type NavNodeLabel,
+} from '../../../constants/admin'
 import { ROUTES } from '../../../constants'
 import { canOpenAdminSection } from '../../../features/accessScope/adminSections'
 import { useAuth } from '../../../features/auth/AuthContext'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import { Logo } from '../../layout/Logo'
 import { UserProfileMenu } from '../../layout/UserProfileMenu'
 import { ScopeContextBar } from '../scope/ScopeContextBar'
@@ -16,10 +22,17 @@ type AdminLayoutProps = {
 export function AdminLayout({ children }: AdminLayoutProps) {
   const location = useLocation()
   const { user } = useAuth()
+  const labels = useNodeLabels()
   const showOrgNav = location.pathname.startsWith(ADMIN_ROUTES.ORGANIZATION)
 
-  const orgLinks = ORGANIZATION_NAV_LINKS.filter((link) => canOpenAdminSection(user, link.section))
-  const adminLinks = ADMIN_NAV_LINKS.filter((link) => canOpenAdminSection(user, link.section))
+  const withNodeLabel = <T extends { label: string; nodeLabel?: NavNodeLabel }>(link: T) => ({
+    ...link,
+    label: link.nodeLabel ? labels[link.nodeLabel] : link.label,
+  })
+  const orgLinks = ORGANIZATION_NAV_LINKS.filter((link) => canOpenAdminSection(user, link.section)).map(
+    withNodeLabel,
+  )
+  const adminLinks = ADMIN_NAV_LINKS.filter((link) => canOpenAdminSection(user, link.section)).map(withNodeLabel)
 
   return (
     <div className="app-shell flex min-h-screen min-w-0 flex-col overflow-x-hidden">
@@ -62,7 +75,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           <div className="border-t border-line bg-soft-green/20">
             <nav
               className="mx-auto flex w-full gap-1 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8"
-              aria-label="Organization navigation"
+              aria-label={`${labels.area} navigation`}
             >
               {orgLinks.map(({ to, label, ...rest }) => (
                 <NavLink

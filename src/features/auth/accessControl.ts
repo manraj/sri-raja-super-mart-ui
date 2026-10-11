@@ -3,8 +3,9 @@ import type { AuthUser } from '../../types/user'
 export const PLATFORM_ROLES = {
   SUPER_ADMIN: 'SUPER_ADMIN',
   TENANT_ADMIN: 'TENANT_ADMIN',
+  /** Store admin — an organization is the store (D-10). */
   ORG_ADMIN: 'ORG_ADMIN',
-  /** Store admin — scoped to an organization unit. */
+  /** Unit (section) admin — views the store's ecommerce data, cannot change it. */
   ORG_UNIT_ADMIN: 'ORG_UNIT_ADMIN',
   ORG_MANAGER: 'ORG_MANAGER',
   ECOM_ADMIN: 'ECOM_ADMIN',
@@ -13,17 +14,12 @@ export const PLATFORM_ROLES = {
   USER: 'USER',
 } as const
 
-/** Roles that cover every store of their tenant/organization (mirrors backend AccessGuard). */
-export const ORGANIZATION_LEVEL_ROLES: string[] = [
-  PLATFORM_ROLES.SUPER_ADMIN,
-  PLATFORM_ROLES.TENANT_ADMIN,
-  PLATFORM_ROLES.ORG_ADMIN,
-  PLATFORM_ROLES.ORG_MANAGER,
-]
+/** Roles that cover every store of their tenant (mirrors backend AccessGuard). */
+const TENANT_WIDE_ROLES: string[] = [PLATFORM_ROLES.SUPER_ADMIN, PLATFORM_ROLES.TENANT_ADMIN]
 
-/** Store admin / ecom roles / staff are locked to the store in their session. */
+/** Everyone below tenant admin is locked to the store (organization) in their session. */
 export function isStoreScopedUser(user: AuthUser | null | undefined): boolean {
-  return Boolean(user?.organizationUnitId) && !hasAnyRole(user, ORGANIZATION_LEVEL_ROLES)
+  return Boolean(user?.organizationId) && !hasAnyRole(user, TENANT_WIDE_ROLES)
 }
 
 export function hasRole(user: AuthUser | null | undefined, role: string): boolean {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { SCOPE_LEVEL_LABELS } from '../../../features/accessScope/accessScopeUtils'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import { placePickersFor, type PlaceSelection } from '../../../features/users/accessGrant'
 import {
   listOrganizationsByTenant,
@@ -25,13 +25,16 @@ type AccessPlacePickerProps = {
   onChange: (selection: PlaceSelection) => void
 }
 
-/** Pick the tenant / organization / store a role is granted at; levels fixed by the active level are not asked. */
+/** Pick the tenant / organization / unit a role is granted at; levels fixed by the active level are not asked. */
 export function AccessPlacePicker({ active, level, selection, disabled, onChange }: AccessPlacePickerProps) {
+  const labels = useNodeLabels()
   const pickers = placePickersFor(active, level)
   const [tenants, setTenants] = useState<Tenant[]>([])
   const [organizations, setOrganizations] = useState<Organization[]>([])
   const [units, setUnits] = useState<OrganizationUnit[]>([])
   const [error, setError] = useState('')
+  const organizationWord = labels.organization.toLowerCase()
+  const unitWord = labels.unit.toLowerCase()
 
   const tenantId = active.tenantId || selection.tenantId
   const organizationId = active.organizationId || selection.organizationId
@@ -53,7 +56,7 @@ export function AccessPlacePicker({ active, level, selection, disabled, onChange
     let cancelled = false
     listOrganizationsByTenant(tenantId)
       .then((list) => !cancelled && setOrganizations(list))
-      .catch(() => !cancelled && setError('Could not load organizations.'))
+      .catch(() => !cancelled && setError('Could not load the list.'))
     return () => {
       cancelled = true
     }
@@ -61,23 +64,23 @@ export function AccessPlacePicker({ active, level, selection, disabled, onChange
 
   useEffect(() => {
     setUnits([])
-    if (!pickers.store || !organizationId) return
+    if (!pickers.unit || !organizationId) return
     let cancelled = false
     listUnitsByOrganization(organizationId)
       .then((list) => !cancelled && setUnits(list))
-      .catch(() => !cancelled && setError('Could not load stores.'))
+      .catch(() => !cancelled && setError('Could not load the list.'))
     return () => {
       cancelled = true
     }
-  }, [pickers.store, organizationId])
+  }, [pickers.unit, organizationId])
 
-  if (!pickers.tenant && !pickers.organization && !pickers.store) return null
+  if (!pickers.tenant && !pickers.organization && !pickers.unit) return null
 
   return (
     <div className="grid gap-3">
       {pickers.tenant && (
         <label className="block text-sm">
-          <span className="mb-1 block font-medium text-text-secondary">{SCOPE_LEVEL_LABELS.TENANT}</span>
+          <span className="mb-1 block font-medium text-text-secondary">{labels.levelLabel('TENANT')}</span>
           <select
             className={selectClass}
             value={selection.tenantId}
@@ -95,14 +98,14 @@ export function AccessPlacePicker({ active, level, selection, disabled, onChange
       )}
       {pickers.organization && (
         <label className="block text-sm">
-          <span className="mb-1 block font-medium text-text-secondary">{SCOPE_LEVEL_LABELS.ORGANIZATION}</span>
+          <span className="mb-1 block font-medium text-text-secondary">{labels.organization}</span>
           <select
             className={selectClass}
             value={selection.organizationId}
             disabled={disabled || !tenantId}
             onChange={(e) => onChange({ ...selection, organizationId: e.target.value, organizationUnitId: '' })}
           >
-            <option value="">{tenantId ? 'Select an organization…' : 'Select a tenant first'}</option>
+            <option value="">{tenantId ? `Select a ${organizationWord}…` : 'Select a tenant first'}</option>
             {organizations.map((organization) => (
               <option key={organization.id} value={organization.id}>
                 {organization.displayName || organization.name}
@@ -111,16 +114,18 @@ export function AccessPlacePicker({ active, level, selection, disabled, onChange
           </select>
         </label>
       )}
-      {pickers.store && (
+      {pickers.unit && (
         <label className="block text-sm">
-          <span className="mb-1 block font-medium text-text-secondary">{SCOPE_LEVEL_LABELS.ORGANIZATION_UNIT}</span>
+          <span className="mb-1 block font-medium text-text-secondary">{labels.unit}</span>
           <select
             className={selectClass}
             value={selection.organizationUnitId}
             disabled={disabled || !organizationId}
             onChange={(e) => onChange({ ...selection, organizationUnitId: e.target.value })}
           >
-            <option value="">{organizationId ? 'Select a store…' : 'Select an organization first'}</option>
+            <option value="">
+              {organizationId ? `Select a ${unitWord}…` : `Select a ${organizationWord} first`}
+            </option>
             {units.map((unit) => (
               <option key={unit.id} value={unit.id}>
                 {unit.name} ({unit.unitCode})

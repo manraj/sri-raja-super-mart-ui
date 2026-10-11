@@ -10,6 +10,7 @@ import {
   StatusMessage,
 } from '../../../components/common'
 import { ADMIN_ROUTES } from '../../../constants/admin'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
 import { useOrganizationDefaults } from '../../../features/organization/useOrganizationDefaults'
 import {
   listLocations,
@@ -27,6 +28,7 @@ import { friendlyApiError, labelEnum, LOCATION_TYPES } from '../../../utils/orga
 export function LocationsListPage() {
   const navigate = useNavigate()
   const ctx = useOrganizationDefaults()
+  const labels = useNodeLabels()
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<LocationStatus | ''>('')
@@ -133,7 +135,7 @@ export function LocationsListPage() {
         description="Manage stores, warehouses, branches, offices, and other organizational locations."
         breadcrumbs={[
           { label: 'Admin', to: ADMIN_ROUTES.ROOT },
-          { label: 'Organization', to: ADMIN_ROUTES.ORGANIZATION },
+          { label: labels.area, to: ADMIN_ROUTES.ORGANIZATION },
           { label: 'Locations' },
         ]}
         actions={
@@ -158,7 +160,7 @@ export function LocationsListPage() {
             }}
             className="rounded-lg border border-line px-3 py-2 text-sm"
           >
-            <option value="">All organizations</option>
+            <option value="">All {labels.organizations.toLowerCase()}</option>
             {ctx.organizations.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.displayName || o.name}
@@ -213,7 +215,7 @@ export function LocationsListPage() {
                   <th className="px-2 py-3 font-semibold">Location</th>
                   <th className="px-2 py-3 font-semibold">Code</th>
                   <th className="px-2 py-3 font-semibold">Type</th>
-                  <th className="px-2 py-3 font-semibold">Organization</th>
+                  <th className="px-2 py-3 font-semibold">{labels.organization}</th>
                   <th className="px-2 py-3 font-semibold">City</th>
                   <th className="px-2 py-3 font-semibold">State</th>
                   <th className="px-2 py-3 font-semibold">Country</th>

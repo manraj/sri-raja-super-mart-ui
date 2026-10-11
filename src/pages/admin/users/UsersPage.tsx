@@ -6,15 +6,11 @@ import { UserDetailDialog } from '../../../components/admin/users/UserDetailDial
 import { UsersTable } from '../../../components/admin/users/UsersTable'
 import { CardContainer, EmptyState, PageSeo, PrimaryButton, StatusMessage } from '../../../components/common'
 import { ADMIN_ROUTES } from '../../../constants/admin'
-import {
-  ROLE_CODES,
-  activeScopeOf,
-  roleLabel,
-  scopeKey,
-  scopeName,
-} from '../../../features/accessScope/accessScopeUtils'
+import { activeScopeOf, scopeKey, scopeName } from '../../../features/accessScope/accessScopeUtils'
 import { PLATFORM_ROLES } from '../../../features/auth/accessControl'
 import { useAuth } from '../../../features/auth/AuthContext'
+import { useNodeLabels } from '../../../features/organization/NodeLabelsContext'
+import { ROLE_CODES } from '../../../features/organization/nodeLabels'
 import { useAdminUsers } from '../../../features/users/useAdminUsers'
 import { useGrantableRoles } from '../../../features/users/useGrantableRoles'
 import {
@@ -104,6 +100,7 @@ function UsersHeader({ active, onCreateUser, onAddAccess }: UsersHeaderProps) {
 /** Keyed by the active level so filters, paging, roles and open dialogs reset when the level changes. */
 function UsersDirectory({ active }: { active: AccessScope }) {
   const { user: currentUser } = useAuth()
+  const { roleLabel } = useNodeLabels()
   const levelName = scopeName(active)
   const grantableRoles = useGrantableRoles(canAssignRoles(currentUser))
   const manageableRoleCodes = useMemo(

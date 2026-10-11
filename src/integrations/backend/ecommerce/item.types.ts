@@ -18,7 +18,6 @@ export interface AdminItem {
   hsnCode: string | null
   status: ItemStatus
   originOrganizationId: string | null
-  originStoreId: string | null
   canEdit: boolean
   createdBy: string
   createdDate: string
